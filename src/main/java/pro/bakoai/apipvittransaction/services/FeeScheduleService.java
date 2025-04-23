@@ -29,6 +29,7 @@ public class FeeScheduleService {
     private final OperatorFeeScheduleRepository operatorFeeScheduleRepository;
     private final RepatriationFeeScheduleService repatriationFeeScheduleService;
     private final PhysicalFeeScheduleRepository physicalFeeScheduleRepository;
+    private final AccountOperationService accountOperationService;
 
     @Deprecated
     public Double feesCalculation(AccountOperation accountOperation, TransactionOperation transactionType, Operator operator, Double amount) {
@@ -201,5 +202,20 @@ public class FeeScheduleService {
 
         if (!isBetween.get())
             throw new UnprocessableOperationException(ErrorEnum.FEES_SCHEDULE_NOT_IMPLEMENTED, amount.toString());
+    }
+
+    public PvitFeesResponse getTotalFees(String accountOperationCode, Double amount, TransactionOperation transactionOperation) {
+        log.debug("accountOperationCode={}, amount={}, operation {}", accountOperationCode, amount, transactionOperation);
+
+        AccountOperation accountOperation = accountOperationService.getOneByCode(accountOperationCode);
+        Operator operator = Operator.valueOf(accountOperation.getOperator().getCode());
+
+        Double fees = feesCalculationV2(accountOperation, transactionOperation, operator, amount);
+        Double operatorFees = operatorFeesScheduleCalculation(transactionOperation, operator, amount);
+
+        return PvitFeesResponse.builder()
+                .fees(fees)
+                .operatorFees(operatorFees)
+                .build();
     }
 }
