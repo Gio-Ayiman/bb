@@ -16,7 +16,7 @@ import pro.bakoai.apipvittransaction.services.FeeScheduleService;
 @RequestMapping("/fees")
 @RequiredArgsConstructor
 public class FeesResource {
-    private FeeScheduleService feeScheduleService;
+    private final FeeScheduleService feeScheduleService;
 
     @GetMapping
     public ResponseEntity<PvitFeesResponse> calculateFees(@RequestParam String accountOperationCode, @RequestParam Double amount, @RequestParam TransactionOperation transactionOperation) {
