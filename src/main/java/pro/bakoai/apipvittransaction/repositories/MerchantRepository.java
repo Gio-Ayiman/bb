@@ -35,18 +35,7 @@ public interface MerchantRepository extends JpaRepository<Merchant, Long> {
 
 
     @Query(value = """
-    SELECT DISTINCT m.*
-    FROM merchant_accounts m
-    LEFT JOIN operation_accounts ao ON ao.merchant_account_id = m.id
-    LEFT JOIN (
-        SELECT account_operation_id, transaction_date FROM transaction_event
-        UNION ALL
-        SELECT account_operation_id, transaction_date FROM transaction
-        UNION ALL
-        SELECT account_operation_id, transaction_date FROM transaction_history
-    ) te ON te.account_operation_id = ao.id
-    WHERE m.id NOT IN (
-        SELECT DISTINCT m2.id
+    SELECT DISTINCT m2.*
         FROM merchant_accounts m2
         LEFT JOIN operation_accounts ao ON ao.merchant_account_id = m2.id
         LEFT JOIN (
@@ -55,9 +44,18 @@ public interface MerchantRepository extends JpaRepository<Merchant, Long> {
             SELECT account_operation_id, transaction_date FROM transaction
             UNION ALL
             SELECT account_operation_id, transaction_date FROM transaction_history
+            UNION ALL
+            SELECT account_operation_id, transaction_date FROM transaction_test
         ) te ON te.account_operation_id = ao.id
+        LEFT JOIN repatriation_accounts ra ON ra.merchant_account_id = m2.id
+        LEFT JOIN repatriation_transactions rt ON rt.repatriation_account_id = ra.id
+        LEFT JOIN users u ON u.current_merchant_account_id = m2.id
         WHERE (
-            (m2.created_at <= :limitDate AND te.transaction_date >= :limitDate)
+            (m2.created_at <= :limitDate AND (
+                te.transaction_date >= :limitDate
+                OR rt.transaction_date >= :limitDate
+                OR u.last_login_at >= :limitDate
+            ))
             OR m2.created_at > :limitDate
         )
     )

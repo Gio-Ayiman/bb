@@ -40,4 +40,8 @@ public class Merchant {
     @OneToMany(mappedBy = "merchant")
     private List<AccountOperation> accountOperations;
 
+    @OneToOne
+    @JoinColumn(name = "OWNER_ID", referencedColumnName = "ID")
+    private User owner;
+
 }

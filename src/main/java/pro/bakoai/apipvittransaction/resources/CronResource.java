@@ -82,4 +82,10 @@ public class CronResource {
         return "Archive transactions processing ... ";
     }
 
+    @GetMapping("alert-inactive-merchants")
+    public String alertInactiveMerchants() {
+        cronService.alertInactiveMerchants();
+        return "Merchants alert inactive processing ... ";
+    }
+
 }

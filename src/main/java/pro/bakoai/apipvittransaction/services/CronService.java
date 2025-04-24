@@ -16,6 +16,7 @@ import pro.bakoai.apipvittransaction.core.utils.Helper;
 import pro.bakoai.apipvittransaction.entities.*;
 import pro.bakoai.apipvittransaction.enums.*;
 import pro.bakoai.apipvittransaction.enums.Operator;
+import pro.bakoai.apipvittransaction.event.AlertInactiveMerchantsEvent;
 import pro.bakoai.apipvittransaction.event.LockMerchantEvent;
 import pro.bakoai.apipvittransaction.event.UpdateAccountCommissionBalanceEvent;
 import pro.bakoai.apipvittransaction.repositories.TransactionFinalRepository;
@@ -283,5 +284,9 @@ public class CronService {
     public void archiveOldTransactionsToHistory(int limitDays) {
         LocalDateTime threshold = LocalDateTime.now().minusDays(limitDays);
         transactionFinalRepository.archiveTransactionsOlderThan(threshold);
+    }
+
+    public void alertInactiveMerchants() {
+        eventPublisher.publishEvent(new AlertInactiveMerchantsEvent(this));
     }
 }
