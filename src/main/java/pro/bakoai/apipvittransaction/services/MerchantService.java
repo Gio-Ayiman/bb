@@ -66,6 +66,7 @@ public class MerchantService {
             eventPublisher.publishEvent(new AlertNotificationEvent(this,notification));
         } catch (Exception e) {
             log.info("Error on sending alert notification to merchant {}", merchantEmail);
+            log.error(e.getMessage(), e);
         }
     }
 
