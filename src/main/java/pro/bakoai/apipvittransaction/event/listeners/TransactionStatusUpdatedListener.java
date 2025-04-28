@@ -13,7 +13,7 @@ import pro.bakoai.apipvittransaction.entities.TransactionFinal;
 import pro.bakoai.apipvittransaction.enums.TransactionOperation;
 import pro.bakoai.apipvittransaction.enums.TransactionStatus;
 import pro.bakoai.apipvittransaction.event.MerchantCallbackEvent;
-import pro.bakoai.apipvittransaction.event.SystemAccountAuditInitiatedEvent;
+import pro.bakoai.apipvittransaction.event.RepatriationEvent;
 import pro.bakoai.apipvittransaction.event.SendCallbackEvent;
 import pro.bakoai.apipvittransaction.event.TransactionStatusUpdatedEvent;
 import pro.bakoai.apipvittransaction.http.config.ApplicationProperties;
@@ -141,7 +141,7 @@ public class TransactionStatusUpdatedListener {
     private void publishRepatriationEvent(AbstractTransaction transaction, TransactionStatus status) {
         try {
             if (status.equals(TransactionStatus.SUCCESS) && transaction.getOperation().equals(TransactionOperation.PAYMENT)) {
-                eventPublisher.publishEvent(new SystemAccountAuditInitiatedEvent(
+                eventPublisher.publishEvent(new RepatriationEvent(
                         this,
                         transaction.getAccountOperation().getCode(),
                         transaction.getAmountReversed(),
