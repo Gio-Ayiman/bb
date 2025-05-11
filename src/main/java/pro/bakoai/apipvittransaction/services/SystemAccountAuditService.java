@@ -7,10 +7,13 @@ import org.springframework.stereotype.Service;
 import pro.bakoai.apipvittransaction.config.NotificationProperties;
 import pro.bakoai.apipvittransaction.core.exceptions.UnprocessableOperationException;
 import pro.bakoai.apipvittransaction.core.exceptions.enums.ErrorEnum;
+import pro.bakoai.apipvittransaction.core.utils.Helper;
 import pro.bakoai.apipvittransaction.entities.SystemAccountAudit;
 import pro.bakoai.apipvittransaction.entities.SystemAccount;
 import pro.bakoai.apipvittransaction.entities.dtos.NotificationDto;
 import pro.bakoai.apipvittransaction.enums.*;
+import pro.bakoai.apipvittransaction.http.entities.AirtelStatusResponse;
+import pro.bakoai.apipvittransaction.http.services.AirtelService;
 import pro.bakoai.apipvittransaction.mappers.SystemAccountAuditMapper;
 import pro.bakoai.apipvittransaction.repositories.SystemAccountAuditRepository;
 import pro.bakoai.apipvittransaction.services.fees.airtel.CommissionCreated;
@@ -28,6 +31,7 @@ import java.util.stream.Collectors;
 public class SystemAccountAuditService {
     private final SystemAccountAuditRepository systemAccountAuditRepository;
     private final SystemAccountAuditMapper systemAccountAuditMapper;
+    private final AirtelService airtelService;
 
 
     @Transactional
@@ -98,10 +102,27 @@ public class SystemAccountAuditService {
                 .channel(channel.getValue())
                 .build();
 
-    };
+    }
+
+    ;
 
     public List<SystemAccountAudit> findByModeAndTypeAndStatusAndOperator(RepatriationMode mode, Type type, RepatriationStatus status, Operator operator) {
         return systemAccountAuditRepository.findByModeAndTypeAndStatusAndOperator(mode, type, status, operator);
     }
+
+
+    /*public void refreshStatus(String commissionReference) {
+        log.info("refreshStatus called {}", commissionReference);
+
+        SystemAccountAudit audit = systemAccountAuditRepository.findByReference(commissionReference).orElseThrow(() -> new UnprocessableOperationException(ErrorEnum.ENTITY_NOT_FOUND, commissionReference));
+
+        if (audit.getOperator().equals(Operator.AIRTEL_MONEY) && audit.getType().equals(Type.DEBIT_COMMISSION)) {
+            String type = Helper.getAirtelTypeTransaction(audit.getSystemAccount().getRepatriationAccountType());
+            AirtelStatusResponse response = airtelService.getAirtelStatus(audit.getReference(), "GA", "CFA", TransactionOperation.GIVE_CHANGE, type);
+
+            if (response.getStatus().equals(TransactionStatus.SUCCESS))
+        }
+
+    }*/
 
 }
