@@ -17,6 +17,6 @@ public class AlertInactiveMerchantsListener {
     @Async
     @EventListener
     public void onAlertInactiveMerchantsEvent(AlertInactiveMerchantsEvent event) {
-        merchantService.alertInactiveMerchants();
+        merchantService.alertInactiveMerchants(event.getMonthToLock(), event.getDaysToPrevent());
     }
 }

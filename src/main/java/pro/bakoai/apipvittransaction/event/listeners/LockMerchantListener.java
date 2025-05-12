@@ -17,6 +17,6 @@ public class LockMerchantListener {
     public void onLockMerchantEvent(LockMerchantEvent event) {
         log.info("onLockMerchantEvent");
 
-        merchantService.deactivateInactiveMerchants();
+        merchantService.deactivateInactiveMerchants(event.getMonth());
     }
 }

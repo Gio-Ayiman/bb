@@ -8,7 +8,9 @@ import pro.bakoai.apipvittransaction.services.CronService;
 @Getter
 @Setter
 public class LockMerchantEvent extends ApplicationEvent {
-    public LockMerchantEvent(Object object) {
+    private int month;
+    public LockMerchantEvent(Object object, int month) {
         super(object);
+        this.month = month;
     }
 }

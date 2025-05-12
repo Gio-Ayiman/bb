@@ -44,4 +44,7 @@ public class Merchant {
     @JoinColumn(name = "OWNER_ID", referencedColumnName = "ID")
     private User owner;
 
+    @Column(name = "LAST_WARNING_SENT_AT")
+    private LocalDateTime lastWarningSentAt;
+
 }
