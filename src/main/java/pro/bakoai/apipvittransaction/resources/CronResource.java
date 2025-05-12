@@ -65,8 +65,8 @@ public class CronResource {
     }
 
     @GetMapping("lock-merchant")
-    public String lockMerchant() {
-        cronService.lockMerchant();
+    public String lockMerchant(@RequestParam int month) {
+        cronService.lockMerchant(month);
         return "Merchants lock processing ... ";
     }
 
@@ -83,8 +83,8 @@ public class CronResource {
     }
 
     @GetMapping("alert-inactive-merchants")
-    public String alertInactiveMerchants() {
-        cronService.alertInactiveMerchants();
+    public String alertInactiveMerchants(@RequestParam int monthToLock, @RequestParam int daysToPrevent) {
+        cronService.alertInactiveMerchants(monthToLock, daysToPrevent);
         return "Merchants alert inactive processing ... ";
     }
 

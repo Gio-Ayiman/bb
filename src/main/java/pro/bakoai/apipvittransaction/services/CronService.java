@@ -10,6 +10,7 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
+import org.springframework.web.bind.annotation.RequestParam;
 import pro.bakoai.apipvittransaction.core.exceptions.UnprocessableOperationException;
 import pro.bakoai.apipvittransaction.core.exceptions.enums.ErrorEnum;
 import pro.bakoai.apipvittransaction.core.utils.Helper;
@@ -265,10 +266,10 @@ public class CronService {
                 .orElseThrow(() -> new UnprocessableOperationException(ErrorEnum.INTERNAL_SERVER_ERROR));
     }
 
-    public void lockMerchant() {
-        log.info("lockMerchant()");
+    public void lockMerchant(int month) {
+        log.info("lockMerchant({})", month);
 
-        eventPublisher.publishEvent(new LockMerchantEvent(this));
+        eventPublisher.publishEvent(new LockMerchantEvent(this, month));
     }
 
     @Async
@@ -286,7 +287,7 @@ public class CronService {
         transactionFinalRepository.archiveTransactionsOlderThan(threshold);
     }
 
-    public void alertInactiveMerchants() {
-        eventPublisher.publishEvent(new AlertInactiveMerchantsEvent(this));
+    public void alertInactiveMerchants(int monthToLock, int daysToPrevent) {
+        eventPublisher.publishEvent(new AlertInactiveMerchantsEvent(this, monthToLock, daysToPrevent));
     }
 }
