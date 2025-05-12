@@ -57,6 +57,12 @@ public class SystemAccountService {
         return systemAccountRepository.findByOperatorAndTypeTransaction(operator.name(), operation.name());
     }
 
+    public Optional<SystemAccount> getMoovCommissionAccount() {
+        log.info("getMoovCommissionAccount called");
+
+        return systemAccountRepository.findByOperator(Operator.MOOV_MONEY.name());
+    }
+
     public void save(SystemAccount systemAccount) {
         log.info("save called {}", systemAccount);
         systemAccountRepository.save(systemAccount);

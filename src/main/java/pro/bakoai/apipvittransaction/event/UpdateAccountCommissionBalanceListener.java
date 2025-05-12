@@ -51,7 +51,14 @@ public class UpdateAccountCommissionBalanceListener {
         category.ifPresent(systemAccountCategory -> {
             log.info("SystemAccountCategory {}", systemAccountCategory.getName());
 
-            Optional<SystemAccount> account = systemAccountService.getByOperatorAndTypeTransaction(event.getOperator(), event.getOperation());
+            Optional<SystemAccount> account;
+
+            if (event.getOperator().equals(Operator.MOOV_MONEY)) {
+                account = systemAccountService.getMoovCommissionAccount();
+            } else {
+                account = systemAccountService.getByOperatorAndTypeTransaction(event.getOperator(), event.getOperation());
+            }
+
             account.ifPresent(systemAccount -> {
                 log.info("SystemAccount {}", systemAccount.getCode());
 
