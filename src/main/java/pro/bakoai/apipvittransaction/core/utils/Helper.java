@@ -6,6 +6,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.codec.binary.Base64;
 import org.springframework.stereotype.Component;
+import pro.bakoai.apipvittransaction.config.AirtelFeeProperties;
 import pro.bakoai.apipvittransaction.consts.Message;
 import pro.bakoai.apipvittransaction.core.LogFile;
 import pro.bakoai.apipvittransaction.core.exceptions.UnprocessableOperationException;
@@ -260,7 +261,7 @@ public class Helper {
         return false;
     }
 
-    private static Boolean supportsPhysicalPayment(EntityManager entityManager, Long accountId) {
+    /*private static Boolean supportsPhysicalPayment(EntityManager entityManager, Long accountId) {
         String sql = """
                     SELECT tt.name FROM type_transaction tt
                     JOIN operator_type_transaction ott ON ott.type_transaction_id = tt.id
@@ -274,7 +275,7 @@ public class Helper {
         List<String> transactionNames = query.getResultList();
 
         return transactionNames.stream().anyMatch(name -> name.equalsIgnoreCase("PHYSICAL_PAYMENT"));
-    }
+    }*/
 
     public static String getPhoneNumberOfRepatriationAccountFromOperationAccount(AccountOperation accountOperation) {
         return accountOperation.getRepatriationAccount().getAccountNumber();
@@ -627,6 +628,120 @@ public class Helper {
     public static String getFilePath(LogFile logFile) {
         return logFile.getParentDir() + File.separator + logFile.getSubDir() + File.separator + logFile.getFilePrefix() + "_"
                 + LocalDate.now().format(DateTimeFormatter.ofPattern("ddMMyy")) + "." + logFile.getExt();
+    }
+
+
+    public static TransactionAmounts calculateAirtelAmounts(
+            AbstractTransaction transaction,
+            Double pvitFees,               // CT
+            AirtelFeeProperties properties // taux
+    ) {
+        Double montant = transaction.getAmount();
+        Double ct = roundUp(pvitFees);
+        Double tauxCA = properties.getCommissionFeeRate();
+        System.out.println(tauxCA);
+
+        TransactionCharge ownerCharge = transaction.getCharge();
+        TransactionCharge opCharge = transaction.getOpCharge();
+
+        Double push;
+        Double ca;
+        Double cpvit;
+        Double montantMarchand;
+        Double o = 0.0;
+
+        if (ownerCharge == TransactionCharge.CUSTOMER && opCharge == TransactionCharge.CUSTOMER) {
+            push = roundUp(montant + ct);
+            o = push * tauxCA;
+            ca = roundUp(push * tauxCA);
+            cpvit = roundUp(ct - ca);
+            montantMarchand = roundUp(montant);
+
+        } else if (ownerCharge == TransactionCharge.MERCHANT && opCharge == TransactionCharge.MERCHANT) {
+            push = roundUp(montant / 1.01);
+            o = push * tauxCA;
+            ca = roundUp(push * tauxCA);
+            cpvit = roundUp(ct - ca);
+            montantMarchand = roundUp(montant - ct - o);
+
+        } else if (ownerCharge == TransactionCharge.CUSTOMER && opCharge == TransactionCharge.MERCHANT) {
+            push = roundUp((montant + ct) / 1.01);
+            o = push * tauxCA;
+            ca = roundUp(push * tauxCA);
+            cpvit = roundUp(ct - ca);
+            montantMarchand = roundUp(montant - o);
+
+        } else if (ownerCharge == TransactionCharge.MERCHANT && opCharge == TransactionCharge.CUSTOMER) {
+            push = roundUp(montant);
+            o = push * tauxCA;
+            ca = roundUp(push * tauxCA);
+            cpvit = roundUp(ct - ca);
+            montantMarchand = roundUp(montant - ct);
+
+        } else {
+            throw new UnsupportedOperationException("Cas de facturation Airtel non supporté");
+        }
+
+        log.info("AIRTEL | M: {}, CT: {}, PUSH: {}, O: {}, CA ({}): {}, CPVIT: {}, MARCHAND: {}",
+                montant, ct, push, o, tauxCA, ca, cpvit, montantMarchand);
+
+        return TransactionAmounts.builder()
+                .amountToReversed(montantMarchand)
+                .amountSentToOperator(push)
+                .cpvit(cpvit)
+                .build();
+    }
+
+
+    private static Double roundUp(Double value) {
+//        return Math.ceil(value * 100.0) / 100.0;
+        return BigDecimal.valueOf(value)
+                .setScale(2, RoundingMode.HALF_UP)
+                .doubleValue();
+//        return value;
+    }
+
+
+    public static TransactionAmounts getTransactionAmount(AbstractTransaction transaction, Double fees, Double opFees, AirtelFeeProperties properties) {
+
+        if (transaction.getOperation().equals(TransactionOperation.PAYMENT)
+                || transaction.getOperation().equals(TransactionOperation.PHYSICAL_PAYMENT)) {
+
+            if (transaction.getOperator().equals(Operator.AIRTEL_MONEY)) {
+                return calculateAirtelAmounts(transaction, fees, properties);
+            }
+
+            TransactionCharge ownerCharge = transaction.getCharge();
+            TransactionCharge opCharge = transaction.getOpCharge();
+
+            Double amountReversed = 0.0;
+            Double amountSentToOperator = transaction.getAmount();
+
+            if (ownerCharge == TransactionCharge.MERCHANT && opCharge == TransactionCharge.MERCHANT) {
+                amountReversed = transaction.getAmount() - (fees + opFees);
+            }
+
+            if (ownerCharge == TransactionCharge.MERCHANT && opCharge != TransactionCharge.MERCHANT) {
+                amountReversed = transaction.getAmount() - fees;
+            }
+
+            if (ownerCharge != TransactionCharge.MERCHANT && opCharge != TransactionCharge.MERCHANT) {
+                amountReversed = transaction.getAmount();
+                amountSentToOperator = transaction.getAmount() + fees;
+            }
+
+            if (ownerCharge != TransactionCharge.MERCHANT && opCharge == TransactionCharge.MERCHANT) {
+                amountReversed = transaction.getAmount() - opFees;
+                amountSentToOperator = transaction.getAmount() + (fees - opFees);
+            }
+
+            return TransactionAmounts.builder()
+                    .amountToReversed(amountReversed)
+                    .amountSentToOperator(amountSentToOperator)
+                    .build();
+        }
+
+        throw new UnsupportedOperationException("Type d'opération non supporté.");
     }
 
 

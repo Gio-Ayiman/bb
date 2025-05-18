@@ -170,4 +170,7 @@ public abstract class AbstractTransaction {
 
     @Column(name = "REAL_OPERATOR_TRANSACTION_ID")
     protected String realOperatorTransactionId;
+
+    @Column(name = "PVIT_COMMISSION_AIRTEL")
+    private Double cpvit;
 }

@@ -7,6 +7,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.ApplicationEvent;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
+import pro.bakoai.apipvittransaction.config.AirtelFeeProperties;
 import pro.bakoai.apipvittransaction.config.NotificationProperties;
 import pro.bakoai.apipvittransaction.core.exceptions.UnprocessableOperationException;
 import pro.bakoai.apipvittransaction.core.exceptions.enums.ErrorEnum;
@@ -35,6 +36,7 @@ public class TransactionDispatcherService {
     private final TransactionWebServiceV2 transactionWebService;
     private final CommonTransactionService commonTransactionService;
     private final ApplicationProperties applicationProperties;
+    private final AirtelFeeProperties airtelFeeProperties;
     private final ApplicationEventPublisher eventPublisher;
 
     @PersistenceContext
@@ -74,7 +76,7 @@ public class TransactionDispatcherService {
         Double fees = Helper.calculateRoundedFees(commonTransactionService.calculateFees(transaction, accountOperation));
         Double opFees = Helper.calculateRoundedFees(commonTransactionService.calculateOperatorFees(transaction));
 
-        TransactionAmounts transactionAmounts = Helper.getTransactionAmount(transaction, fees, opFees);
+        TransactionAmounts transactionAmounts = Helper.getTransactionAmount(transaction, fees, opFees, airtelFeeProperties);
         log.info("TRANSACTION AMOUNT => {}", transactionAmounts);
 
         if (request.getTransService().equals(pro.bakoai.apipvittransaction.enums.Service.VISA_MASTERCARD))
@@ -87,6 +89,7 @@ public class TransactionDispatcherService {
         transaction.setAccountOperation(accountOperation);
         transaction.setAmountReversed(Math.abs(transactionAmounts.getAmountToReversed()));
         transaction.setAmountSentToOperator(Math.abs(transactionAmounts.getAmountSentToOperator()));
+        transaction.setCpvit(transactionAmounts.getCpvit());
         transaction.setMerchantFinalTransaction(Boolean.FALSE);
 
 
