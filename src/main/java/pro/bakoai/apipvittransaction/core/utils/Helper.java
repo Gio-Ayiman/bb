@@ -639,6 +639,7 @@ public class Helper {
         Double montant = transaction.getAmount();
         Double ct = roundUp(pvitFees);
         Double tauxCA = properties.getCommissionFeeRate();
+        Double pushPercentage = properties.getPushPercentage();
         System.out.println(tauxCA);
 
         TransactionCharge ownerCharge = transaction.getCharge();
@@ -658,14 +659,14 @@ public class Helper {
             montantMarchand = roundUp(montant);
 
         } else if (ownerCharge == TransactionCharge.MERCHANT && opCharge == TransactionCharge.MERCHANT) {
-            push = roundUp(montant / 1.01);
+            push = roundUp(montant / pushPercentage);
             o = push * tauxCA;
             ca = roundUp(push * tauxCA);
             cpvit = roundUp(ct - ca);
             montantMarchand = roundUp(montant - ct - o);
 
         } else if (ownerCharge == TransactionCharge.CUSTOMER && opCharge == TransactionCharge.MERCHANT) {
-            push = roundUp((montant + ct) / 1.01);
+            push = roundUp((montant + ct) / pushPercentage);
             o = push * tauxCA;
             ca = roundUp(push * tauxCA);
             cpvit = roundUp(ct - ca);
