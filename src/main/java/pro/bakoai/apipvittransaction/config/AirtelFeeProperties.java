@@ -13,4 +13,5 @@ import org.springframework.stereotype.Component;
 @ConfigurationProperties(prefix = "airtel")
 public class AirtelFeeProperties {
     private Double commissionFeeRate;
+    private Double pushPercentage;
 }
