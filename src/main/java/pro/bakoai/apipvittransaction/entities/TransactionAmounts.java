@@ -12,4 +12,5 @@ public class TransactionAmounts {
     private Double amountToReversed;
     private Double amountSentToOperator;
     private Double cpvit;
+    private Double airtelOpFees;
 }

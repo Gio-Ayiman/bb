@@ -119,7 +119,13 @@ public class CronService {
         String reference = Helper.generateComRef(nextVal);
 
         Double amount = transactionList.stream()
-                .mapToDouble(Transaction::getFees)
+                .mapToDouble(tx -> {
+                    if(tx.getOperator().equals(Operator.AIRTEL_MONEY)) {
+                        return tx.getCpvit();
+                    } else {
+                        return tx.getFees();
+                    }
+                })
                 .sum();
 
         String transactionIds = Helper.getTransactionIdentifiers(transactionList);

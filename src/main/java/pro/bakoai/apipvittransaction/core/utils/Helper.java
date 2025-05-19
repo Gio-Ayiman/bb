@@ -689,6 +689,7 @@ public class Helper {
                 .amountToReversed(montantMarchand)
                 .amountSentToOperator(push)
                 .cpvit(cpvit)
+                .airtelOpFees(o)
                 .build();
     }
 

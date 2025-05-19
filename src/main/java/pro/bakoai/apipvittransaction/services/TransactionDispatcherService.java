@@ -89,6 +89,7 @@ public class TransactionDispatcherService {
         transaction.setAccountOperation(accountOperation);
         transaction.setAmountReversed(Math.abs(transactionAmounts.getAmountToReversed()));
         transaction.setAmountSentToOperator(Math.abs(transactionAmounts.getAmountSentToOperator()));
+        if (request.getTransOperator().equals(Operator.AIRTEL_MONEY)) transaction.setOpFees(transactionAmounts.getAirtelOpFees());
         transaction.setCpvit(transactionAmounts.getCpvit());
         transaction.setMerchantFinalTransaction(Boolean.FALSE);
 
