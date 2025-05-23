@@ -85,6 +85,12 @@ public class RepatriationService {
         if (accountOperation.isAutoRepatriation()) {
             if (!Helper.isRepatriationAccountIsMerchant(entityManager, accountOperation)) {
                 RepatriationAccount repatriationAccount = accountOperation.getRepatriationAccount();
+
+                if (repatriationAccount == null) {
+                    log.error("Repatriation account is null for operation account code {}", accountOperationCode);
+                    return;
+                }
+
                 proceedRepatriation(
                         accountOperation,
                         repatriationAccount,
@@ -96,8 +102,6 @@ public class RepatriationService {
                 );
             }
         }
-
-
     }
 
 
@@ -108,7 +112,7 @@ public class RepatriationService {
         String transType = getType(repatriationAccount);
 
 
-        if (!isAccountOk(accountOperation) || repatriationHasBeenDone(reference)) {
+        if (!isAccountOk(repatriationAccount) || repatriationHasBeenDone(reference)) {
             return;
         }
 
@@ -179,13 +183,7 @@ public class RepatriationService {
         return amountHasThreshold;
     }
 
-    private boolean isAccountOk(AccountOperation accountOperation) {
-        RepatriationAccount repatriationAccount = accountOperation.getRepatriationAccount();
-
-        if (repatriationAccount == null) {
-            log.error("Repatriation account not found for account operation with code {}", accountOperation.getCode());
-            return false;
-        }
+    private boolean isAccountOk(RepatriationAccount repatriationAccount) {
 
         if (!repatriationAccount.isActive()) {
             log.error("Repatriation account with code {} is not active", repatriationAccount.getCode());

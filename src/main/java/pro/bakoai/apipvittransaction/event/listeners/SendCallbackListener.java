@@ -21,6 +21,11 @@ public class SendCallbackListener {
         log.info("Sending callback for transaction: {}", event.getTransactionId());
 
         AbstractTransaction transaction = transactionDispatcherService.findByOperatorTransactionId(event.getTransactionId());
-        callbackService.sendCallback(transaction);
+
+        try {
+            callbackService.sendCallback(transaction);
+        } catch (Exception e) {
+            log.error("Error sending callback for transaction: {} {}", transaction.getTransactionId(), transaction.getOperation(), e);
+        }
     }
 }
