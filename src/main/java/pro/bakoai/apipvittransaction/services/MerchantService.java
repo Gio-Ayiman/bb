@@ -52,6 +52,7 @@ public class MerchantService {
 
                     if (isWarning) {
                         merchant.setLastWarningSentAt(LocalDateTime.now());
+                        merchantRepository.save(merchant);
                     }
                 });
     }
