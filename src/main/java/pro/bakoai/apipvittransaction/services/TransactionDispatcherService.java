@@ -76,7 +76,9 @@ public class TransactionDispatcherService {
         Double fees = Helper.calculateRoundedFees(commonTransactionService.calculateFees(transaction, accountOperation));
         Double opFees = Helper.calculateRoundedFees(commonTransactionService.calculateOperatorFees(transaction));
 
-        TransactionAmounts transactionAmounts = Helper.getTransactionAmount(transaction, fees, opFees, airtelFeeProperties);
+        TransactionAmounts transactionAmounts = Helper.getTransactionAmount(transaction, fees, opFees);
+//        TransactionAmounts transactionAmounts = Helper.getTransactionAmount(transaction, fees, opFees, airtelFeeProperties);
+
         log.info("TRANSACTION AMOUNT => {}", transactionAmounts);
 
         if (request.getTransService().equals(pro.bakoai.apipvittransaction.enums.Service.VISA_MASTERCARD))
