@@ -18,6 +18,7 @@ import pro.bakoai.apipvittransaction.entities.*;
 import pro.bakoai.apipvittransaction.enums.*;
 import pro.bakoai.apipvittransaction.enums.Operator;
 import pro.bakoai.apipvittransaction.event.AlertInactiveMerchantsEvent;
+import pro.bakoai.apipvittransaction.event.FinalAlertInactiveMerchantsEvent;
 import pro.bakoai.apipvittransaction.event.LockMerchantEvent;
 import pro.bakoai.apipvittransaction.event.UpdateAccountCommissionBalanceEvent;
 import pro.bakoai.apipvittransaction.repositories.TransactionFinalRepository;
@@ -272,10 +273,10 @@ public class CronService {
                 .orElseThrow(() -> new UnprocessableOperationException(ErrorEnum.INTERNAL_SERVER_ERROR));
     }
 
-    public void lockMerchant(int month) {
-        log.info("lockMerchant({})", month);
+    public void lockMerchant(int days) {
+        log.info("lockMerchant({})", days);
 
-        eventPublisher.publishEvent(new LockMerchantEvent(this, month));
+        eventPublisher.publishEvent(new LockMerchantEvent(this, days));
     }
 
     @Async
@@ -293,7 +294,11 @@ public class CronService {
         transactionFinalRepository.archiveTransactionsOlderThan(threshold);
     }
 
-    public void alertInactiveMerchants(int monthToLock, int daysToPrevent) {
-        eventPublisher.publishEvent(new AlertInactiveMerchantsEvent(this, monthToLock, daysToPrevent));
+    public void alertInactiveMerchants(int inactivityDays, int daysToPrevent) {
+        eventPublisher.publishEvent(new AlertInactiveMerchantsEvent(this, inactivityDays, daysToPrevent));
+    }
+
+    public void sendFinalInactiveMerchants(int inactivityDays, int fromDaysBeforeDeactivation, int toDaysBeforeDeactivation) {
+        eventPublisher.publishEvent(new FinalAlertInactiveMerchantsEvent(this, inactivityDays, fromDaysBeforeDeactivation, toDaysBeforeDeactivation));
     }
 }
