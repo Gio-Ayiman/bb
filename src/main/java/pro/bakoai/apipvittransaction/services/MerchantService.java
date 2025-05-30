@@ -25,7 +25,7 @@ public class MerchantService {
     private final ApplicationEventPublisher eventPublisher;
 
 
-    @Transactional
+    /*@Transactional
     public void deactivateInactiveMerchants(int month) {
         LocalDateTime limitDate = LocalDateTime.now().minusMonths(month);
 
@@ -65,6 +65,42 @@ public class MerchantService {
 
         long daysSinceLast = Duration.between(lastSent, LocalDateTime.now()).toDays();
         return daysSinceLast >= daysBeforeDeactivation;
+    }*/
+    @Transactional
+    public void sendWarningForExactDay(int inactivityThreshold, int daysBeforeDeactivation) {
+        int daysInactive = inactivityThreshold - daysBeforeDeactivation;
+        LocalDateTime limitDate = LocalDateTime.now().minusDays(daysInactive);
+
+        List<Merchant> merchants = merchantRepository.findInactiveMerchantsExactlySince(limitDate);
+        sendToMerchants(merchants, HtmlTemplate.MERCHANT_WARNING, daysBeforeDeactivation);
+    }
+
+    @Transactional
+    public void sendWarningsInRange(int inactivityThreshold, int fromDaysBefore, int toDaysBefore) {
+        for (int d = fromDaysBefore; d >= toDaysBefore; d--) {
+            int daysInactive = inactivityThreshold - d;
+            LocalDateTime limitDate = LocalDateTime.now().minusDays(daysInactive);
+
+            List<Merchant> merchants = merchantRepository.findInactiveMerchantsExactlySince(limitDate);
+            sendToMerchants(merchants, HtmlTemplate.MERCHANT_WARNING, d);
+        }
+    }
+
+    @Transactional
+    public void deactivateMerchants(int inactivityThreshold) {
+        LocalDateTime limitDate = LocalDateTime.now().minusDays(inactivityThreshold);
+
+        List<Merchant> merchants = merchantRepository.findInactiveMerchantsExactlySince(limitDate);
+        sendToMerchants(merchants, HtmlTemplate.MERCHANT_DEACTIVATED, 0);
+
+        merchantRepository.deactivateMerchantsNotActiveSince(limitDate);
+    }
+
+    private void sendToMerchants(List<Merchant> merchants, HtmlTemplate template, int daysBeforeDeactivation) {
+        merchants.forEach(merchant -> {
+            String name = merchant.getOwner().getLastName() + " " + merchant.getOwner().getFirstName();
+            sendAlert(name, merchant.getOwner().getEmail(), template, daysBeforeDeactivation);
+        });
     }
 
     private void sendAlert(String merchantName, String merchantEmail, HtmlTemplate template, int days) {
@@ -72,7 +108,9 @@ public class MerchantService {
                 .replace("{{merchant_name}}", merchantName)
                 .replace("{{platform_name}}", "MyPVit");
 
-        if (template.equals(HtmlTemplate.MERCHANT_WARNING)) html = html.replace("{{days}}", String.valueOf(days));
+        if (template.equals(HtmlTemplate.MERCHANT_WARNING)) {
+            html = html.replace("{{days}}", String.valueOf(days));
+        }
 
         NotificationDto notification = NotificationDto.builder()
                 .title(template.getTitle())
@@ -84,10 +122,11 @@ public class MerchantService {
         try {
             eventPublisher.publishEvent(new AlertNotificationEvent(this, notification));
         } catch (Exception e) {
-            log.info("Error on sending alert notification to merchant {}", merchantEmail);
+            log.info("Error on sending alert to merchant {}", merchantEmail);
             log.error(e.getMessage(), e);
         }
     }
+
 
 
 }
