@@ -13,7 +13,6 @@ import pro.bakoai.apipvittransaction.event.AlertNotificationEvent;
 import pro.bakoai.apipvittransaction.repositories.MerchantRepository;
 import pro.bakoai.apipvittransaction.utils.TemplateHelper;
 
-import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.List;
 
@@ -24,48 +23,6 @@ public class MerchantService {
     private final MerchantRepository merchantRepository;
     private final ApplicationEventPublisher eventPublisher;
 
-
-    /*@Transactional
-    public void deactivateInactiveMerchants(int month) {
-        LocalDateTime limitDate = LocalDateTime.now().minusMonths(month);
-
-        sendNotificationToInactiveMerchants(limitDate, HtmlTemplate.MERCHANT_DEACTIVATED, false, 0);
-
-        merchantRepository.deactivateMerchantsNotActiveSince(limitDate);
-    }
-
-    public void alertInactiveMerchants(int month, int days) {
-        LocalDateTime limitDate = LocalDateTime.now().minusMonths(month).plusDays(days);
-
-        sendNotificationToInactiveMerchants(limitDate, HtmlTemplate.MERCHANT_WARNING, true, days);
-    }
-
-    private void sendNotificationToInactiveMerchants(LocalDateTime limitDate, HtmlTemplate template, boolean isWarning, int daysBeforeDeactivation) {
-        List<Merchant> merchants = merchantRepository.findInactiveMerchantsSince(limitDate);
-
-
-        merchants.stream()
-                .filter(m -> shouldSend(template, m, daysBeforeDeactivation))
-                .forEach(merchant -> {
-                    String merchantName = merchant.getOwner().getLastName() + " " + merchant.getOwner().getFirstName();
-                    sendAlert(merchantName, merchant.getOwner().getEmail(), template, daysBeforeDeactivation);
-
-                    if (isWarning) {
-                        merchant.setLastWarningSentAt(LocalDateTime.now());
-                        merchantRepository.save(merchant);
-                    }
-                });
-    }
-
-    private boolean shouldSend(HtmlTemplate template, Merchant merchant, int daysBeforeDeactivation) {
-        if (!template.equals(HtmlTemplate.MERCHANT_WARNING)) return true;
-
-        LocalDateTime lastSent = merchant.getLastWarningSentAt();
-        if (lastSent == null) return true;
-
-        long daysSinceLast = Duration.between(lastSent, LocalDateTime.now()).toDays();
-        return daysSinceLast >= daysBeforeDeactivation;
-    }*/
     @Transactional
     public void sendWarningForExactDay(int inactivityThreshold, int daysBeforeDeactivation) {
         int daysInactive = inactivityThreshold - daysBeforeDeactivation;

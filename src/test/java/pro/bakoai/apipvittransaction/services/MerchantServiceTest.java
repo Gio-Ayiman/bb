@@ -11,7 +11,9 @@ import pro.bakoai.apipvittransaction.entities.User;
 import pro.bakoai.apipvittransaction.event.AlertNotificationEvent;
 import pro.bakoai.apipvittransaction.repositories.MerchantRepository;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.Month;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
 
@@ -36,7 +38,7 @@ class MerchantServiceTest {
     void shouldSendWarningToInactiveMerchantExactly14DaysBeforeDeactivation() {
         // Given
         int inactivityThreshold = 90;
-        int daysBeforeDeactivation = 14;
+        int daysBeforeDeactivation = 15;
         int daysInactive = inactivityThreshold - daysBeforeDeactivation;
 
         LocalDateTime expectedLimitDate = LocalDateTime.now().minusDays(daysInactive);
@@ -46,6 +48,7 @@ class MerchantServiceTest {
         owner.setFirstName("Jean");
         owner.setLastName("Mabiala");
         owner.setEmail("jean@example.com");
+        owner.setLastLoginAt(LocalDate.of(2025, Month.MARCH, 15).atStartOfDay());
         merchant.setOwner(owner);
 
         when(merchantRepository.findInactiveMerchantsExactlySince(any()))
