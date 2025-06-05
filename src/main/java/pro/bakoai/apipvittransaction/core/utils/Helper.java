@@ -344,6 +344,11 @@ public class Helper {
         return generateUniqueTransRef(codeTransaction, nextVal);
     }
 
+    public static String generateQrTransactionReference(EntityManager entityManager) {
+        Long nextVal = getSequenceNextVal(entityManager, SequenceName.TRANSACTION_REF_SEQ.getValue());
+        return generateUniqueTransRef(Const.QR_PAYMENT_CODE, nextVal);
+    }
+
     public static String generateOperatorReferenceId(AbstractTransaction transaction, Long nextValSeq) {
         String codeTransaction = (transaction.getOperation()
                 .equals(TransactionOperation.PAYMENT) || transaction.getOperation().equals(TransactionOperation.PHYSICAL_PAYMENT)) ? Const.PAYMENT_CODE
@@ -744,6 +749,37 @@ public class Helper {
 
         throw new UnsupportedOperationException("Type d'opération non supporté.");
     }
+
+    public static String removeAccPrefix(String input) {
+        if (input != null && input.startsWith("ACC_")) {
+            return input.substring(4);
+        }
+        return input;
+    }
+
+    public static String addAccPrefix(String input) {
+        if (input != null && !input.startsWith("ACC_")) {
+            return "ACC_" + input;
+        }
+        return input;
+    }
+
+    public static String removeUnderscore(String input) {
+        if (input != null) {
+            return input.replace("ACC_", "ACC");
+        }
+        return input;
+    }
+
+    public static String addUnderscoreAfterAcc(String input) {
+        if (input != null && input.startsWith("ACC") && !input.startsWith("ACC_")) {
+            return input.replaceFirst("ACC", "ACC_");
+        }
+        return input;
+    }
+
+
+
 
 
 }
