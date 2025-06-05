@@ -7,6 +7,7 @@ import java.time.LocalDateTime;
 public interface Const {
     String TRANSACTION_CODE         = "TRX";
     String PAYMENT_CODE             = "PAY";
+    String QR_PAYMENT_CODE          = "PAYQR";
     String GIVE_CHANGE_CODE         =  "GCH";
     String REF_CODE                 = "REF";
     String REPATRIATION_CODE        = "REP";

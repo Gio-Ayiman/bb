@@ -8,8 +8,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.http.MediaType;
-import org.springframework.http.ResponseEntity;
+import org.springframework.http.*;
 import org.springframework.web.bind.annotation.*;
 import pro.bakoai.apipvittransaction.core.exceptions.ErrorResponse;
 import pro.bakoai.apipvittransaction.entities.*;
@@ -19,6 +18,8 @@ import pro.bakoai.apipvittransaction.enums.Service;
 import pro.bakoai.apipvittransaction.enums.TransactionOperation;
 import pro.bakoai.apipvittransaction.enums.TransactionStatus;
 import pro.bakoai.apipvittransaction.services.*;
+
+import java.util.Arrays;
 
 @RestController
 @RequiredArgsConstructor
@@ -31,6 +32,7 @@ public class TransactionResource {
     private final StatusService statusService;
     private final KYCService kycService;
     private final TransactionDispatcherService transactionDispatcherService;
+    private final QrCodeService qrCodeService;
 
     @PostMapping(produces = {MediaType.APPLICATION_JSON_VALUE, MediaType.TEXT_PLAIN_VALUE})
     @Operation(operationId = "transaction", summary = "Make transaction", description = "This API is used for make transaction - Last modified date = 28-03-2024", requestBody = @io.swagger.v3.oas.annotations.parameters.RequestBody(description = "Transaction request", required = true, content = @Content(schema = @Schema(implementation = TransactionRequest.class))))
@@ -41,6 +43,40 @@ public class TransactionResource {
         Object response = transactionDispatcherService.dispatchTransaction(request);
 
         return ResponseEntity.ok(response);
+    }
+
+    @GetMapping(value = "/static-qr", produces = {MediaType.IMAGE_PNG_VALUE, MediaType.TEXT_PLAIN_VALUE})
+    public ResponseEntity<?> generateStaticQR(
+            @RequestParam("accountOperationCode") String accountOperationCode,
+            @RequestHeader(value = HttpHeaders.ACCEPT, defaultValue = MediaType.TEXT_PLAIN_VALUE) String header) {
+
+
+        if (header.contains(MediaType.TEXT_PLAIN_VALUE)) {
+            String payload = qrCodeService.staticPayload(accountOperationCode);
+
+            return ResponseEntity.status(HttpStatus.OK)
+                    .contentType(MediaType.TEXT_PLAIN)
+                    .body(payload);
+        }
+
+        byte[] qrCode = qrCodeService.staticQrImage(accountOperationCode);
+
+        return ResponseEntity.status(HttpStatus.OK)
+                .contentType(MediaType.IMAGE_PNG)
+                .body(qrCode);
+    }
+
+    @GetMapping(value = "/dynamic-qr", produces = {MediaType.IMAGE_PNG_VALUE, MediaType.TEXT_PLAIN_VALUE})
+    public ResponseEntity<?> generateDynamicQr(
+        @RequestParam("accountOperationCode") String accountOperationCode,
+        @RequestParam Double amount,
+        @RequestHeader(value = HttpHeaders.ACCEPT, defaultValue = MediaType.TEXT_PLAIN_VALUE) String header
+    ) {
+        Object response = qrCodeService.dynamicPayload(accountOperationCode, amount, header);
+
+        return ResponseEntity.status(HttpStatus.OK)
+                .contentType(header.equals(MediaType.IMAGE_PNG_VALUE) ? MediaType.IMAGE_PNG : MediaType.TEXT_PLAIN )
+                .body(response);
     }
 
     @PostMapping("/transaction-url/validate")
