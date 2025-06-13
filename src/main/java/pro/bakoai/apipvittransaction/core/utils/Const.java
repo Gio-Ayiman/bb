@@ -13,6 +13,7 @@ public interface Const {
     String REPATRIATION_CODE        = "REP";
     String SYSTEM                   = "SYSTEM";
     String CALLBACK                 = "CALLBACK";
+    String KYC                      = "KYC";
 
     String XAF_CURRENCY             = "XAF";
     String GA_COUNTRY               = "GA";

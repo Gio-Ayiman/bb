@@ -2,13 +2,8 @@ package pro.bakoai.apipvittransaction.http.services;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.extern.slf4j.Slf4j;
-import org.apache.commons.io.IOUtils;
-import org.springframework.http.client.ClientHttpResponse;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestClient;
-import pro.bakoai.apipvittransaction.core.exceptions.ErrorResponse;
-import pro.bakoai.apipvittransaction.core.exceptions.UnprocessableOperationException;
-import pro.bakoai.apipvittransaction.core.exceptions.enums.ErrorEnum;
 import pro.bakoai.apipvittransaction.core.utils.Helper;
 import pro.bakoai.apipvittransaction.entities.KYCInternalResponse;
 import pro.bakoai.apipvittransaction.entities.request.CollectionAirtelRequest;
@@ -20,9 +15,6 @@ import pro.bakoai.apipvittransaction.http.entities.CollectionResponse;
 import pro.bakoai.apipvittransaction.http.entities.DisbursementResponse;
 import pro.bakoai.apipvittransaction.http.interceptors.RequestInterceptor;
 import pro.bakoai.apipvittransaction.resources.AirtelAccountBalanceResponse;
-
-import java.io.IOException;
-import java.nio.charset.StandardCharsets;
 
 @Service
 @Slf4j
@@ -48,7 +40,7 @@ public class AirtelService {
                 .body(body)
                 .retrieve()
                 .onStatus(status -> status.is4xxClientError() || status.is5xxServerError(), (request, response) -> {
-                    throwRightError(response);
+                    Helper.throwRightError(response, objectMapper);
                 })
                 .body(CollectionResponse.class);
     }
@@ -62,7 +54,7 @@ public class AirtelService {
                 .body(body)
                 .retrieve()
                 .onStatus(status -> status.is4xxClientError() || status.is5xxServerError(), (request, response) -> {
-                    throwRightError(response);
+                    Helper.throwRightError(response, objectMapper);
                 })
                 .body(DisbursementResponse.class);
     }
@@ -85,7 +77,7 @@ public class AirtelService {
                 .header("X-Currency", Helper.formatCurrencyForAirtelRequest(xCurrency))
                 .retrieve()
                 .onStatus(status -> status.is4xxClientError() || status.is5xxServerError(), (request, response) -> {
-                    throwRightError(response);
+                    Helper.throwRightError(response, objectMapper);
                 })
                 .body(KYCInternalResponse.class);
     }
@@ -97,22 +89,12 @@ public class AirtelService {
                 .header("X-Currency", "CFA")
                 .retrieve()
                 .onStatus(status -> status.is4xxClientError() || status.is5xxServerError(), (request, response) -> {
-                    throwRightError(response);
+                    Helper.throwRightError(response, objectMapper);
                 })
                 .body(AirtelAccountBalanceResponse.class);
     }
 
 
-    private void throwRightError(ClientHttpResponse response) {
-        try {
-            String body = IOUtils.toString(response.getBody(), StandardCharsets.UTF_8);
-            log.info("Error => {} ", body);
-            ErrorResponse errorResponse = objectMapper.readValue(body, ErrorResponse.class);
-            throw new UnprocessableOperationException(errorResponse);
-        } catch (IOException exception) {
-            log.error("Error while parsing visaResponse body", exception);
-            throw new UnprocessableOperationException(ErrorEnum.INTERNAL_SERVER_ERROR);
-        }
-    }
+    
 
 }

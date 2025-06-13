@@ -1,14 +1,18 @@
 package pro.bakoai.apipvittransaction.core.utils;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.Query;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.codec.binary.Base64;
+import org.apache.commons.io.IOUtils;
+import org.springframework.http.client.ClientHttpResponse;
 import org.springframework.stereotype.Component;
 import pro.bakoai.apipvittransaction.config.AirtelFeeProperties;
 import pro.bakoai.apipvittransaction.consts.Message;
 import pro.bakoai.apipvittransaction.core.LogFile;
+import pro.bakoai.apipvittransaction.core.exceptions.ErrorResponse;
 import pro.bakoai.apipvittransaction.core.exceptions.UnprocessableOperationException;
 import pro.bakoai.apipvittransaction.core.exceptions.enums.ErrorEnum;
 import pro.bakoai.apipvittransaction.entities.*;
@@ -20,12 +24,15 @@ import pro.bakoai.apipvittransaction.services.FeeScheduleService;
 
 import java.io.BufferedWriter;
 import java.io.File;
+import java.io.IOException;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.nio.file.StandardOpenOption;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
@@ -110,6 +117,10 @@ public class Helper {
         return codeTransaction
                 .concat(DateUtils.toLocalDateOfPattern(now, DateTimeFormatterPattern.ddMMYY))
                 .concat(ref);
+    }
+
+    public static String generateMillisecondRef(String codeTransaction) {
+        return codeTransaction.concat(String.valueOf(Instant.now().toEpochMilli()));
     }
 
     public static String generateUniqueRequestReference(Long number) {
@@ -781,5 +792,16 @@ public class Helper {
 
 
 
+    public static void throwRightError(ClientHttpResponse response, ObjectMapper objectMapper) {
+        try {
+            String body = IOUtils.toString(response.getBody(), StandardCharsets.UTF_8);
+            log.info("Error => {} ", body);
+            ErrorResponse errorResponse = objectMapper.readValue(body, ErrorResponse.class);
+            throw new UnprocessableOperationException(errorResponse);
+        } catch (IOException exception) {
+            log.error("Error while parsing visaResponse body", exception);
+            throw new UnprocessableOperationException(ErrorEnum.INTERNAL_SERVER_ERROR);
+        }
+    }
 
 }
