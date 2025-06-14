@@ -11,6 +11,6 @@ import org.springframework.web.bind.annotation.RestController;
 @RequiredArgsConstructor
 @RequestMapping("/v2/transactions")
 @Tag(name = "Transaction Resource V2")
-public class TransactionResource {
+public class TransactionResourceV2 {
 
 }

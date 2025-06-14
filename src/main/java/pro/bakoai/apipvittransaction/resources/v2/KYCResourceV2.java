@@ -14,7 +14,7 @@ import pro.bakoai.apipvittransaction.services.KycServiceV2;
 @RequiredArgsConstructor
 @RequestMapping("/v2/kyc")
 @Tag(name = "KYC Resource V2")
-public class KYCResource {
+public class KYCResourceV2 {
     private final KycServiceV2 kycService;
 
     @GetMapping
