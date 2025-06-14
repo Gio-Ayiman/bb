@@ -1,4 +1,4 @@
-package pro.bakoai.apipvittransaction.resources;
+package pro.bakoai.apipvittransaction.resources.v2;
 
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
@@ -14,12 +14,12 @@ import pro.bakoai.apipvittransaction.services.KycServiceV2;
 @RequiredArgsConstructor
 @RequestMapping("/v2/kyc")
 @Tag(name = "KYC Resource V2")
-public class KYCResourceV2 {
+public class KYCResource {
     private final KycServiceV2 kycService;
 
     @GetMapping
-    public ResponseEntity<Object> getKyc(@RequestParam OperatorType type, @RequestParam String identifier, @RequestParam String participantCode) {
-        Object response = kycService.getKyc(type, identifier, participantCode);
+    public ResponseEntity<Object> getKyc(@RequestParam OperatorType type, @RequestParam String identifier, @RequestParam String participantCode, @RequestParam boolean isTestMode) {
+        Object response = kycService.getKyc(type, identifier, participantCode, isTestMode);
 
         return ResponseEntity.ok(response);
     }

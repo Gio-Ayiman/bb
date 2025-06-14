@@ -5,8 +5,10 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestClient;
 import pro.bakoai.apipvittransaction.core.utils.Helper;
+import pro.bakoai.apipvittransaction.entities.request.v2.GimacTransactionRequest;
 import pro.bakoai.apipvittransaction.entities.request.v2.KycRequest;
 import pro.bakoai.apipvittransaction.entities.request.v2.KycResponse;
+import pro.bakoai.apipvittransaction.enums.TransactionOperation;
 import pro.bakoai.apipvittransaction.http.config.ApplicationProperties;
 import pro.bakoai.apipvittransaction.http.interceptors.RequestInterceptor;
 
@@ -33,5 +35,26 @@ public class GimacService {
                     Helper.throwRightError(response, objectMapper);
                 })
                 .body(KycResponse.class);
+    }
+
+    public Object sendTransaction(GimacTransactionRequest request, String identifierType, TransactionOperation operation) {
+        String uri = "/payment";
+
+        if (operation.equals(TransactionOperation.GIVE_CHANGE)) {
+            if (identifierType.equals("ACCOUNT")) {
+                uri = "/transfer/account-to-account";
+            } else {
+                uri = "/transfer/account-to-wallet";
+            }
+        }
+
+        return restClient.post()
+                .uri(uri)
+                .body(request)
+                .retrieve()
+                .onStatus(status -> status.is4xxClientError() || status.is5xxServerError(), (requestHttp, response) -> {
+                    Helper.throwRightError(response, objectMapper);
+                })
+                .body(Object.class);
     }
 }

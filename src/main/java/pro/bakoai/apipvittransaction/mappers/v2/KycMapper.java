@@ -7,7 +7,10 @@ import pro.bakoai.apipvittransaction.entities.request.v2.KycResponse;
 import pro.bakoai.apipvittransaction.enums.OperatorType;
 
 import java.time.Instant;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
 
 @Component
 public class KycMapper {
@@ -29,6 +32,18 @@ public class KycMapper {
     public KycResponse to(KycResponse response) {
         return KycResponse.builder()
                 .data(response.getData())
+                .status(null)
+                .build();
+    }
+
+    public KycResponse fakeData(String identifier) {
+        Map<String, Object> data = new HashMap<>();
+
+        data.put("fullName","John Doe");
+        data.put("identifier", identifier);
+
+        return KycResponse.builder()
+                .data(data)
                 .status(null)
                 .build();
     }

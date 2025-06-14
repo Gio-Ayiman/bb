@@ -7,6 +7,8 @@ import pro.bakoai.apipvittransaction.entities.*;
 import pro.bakoai.apipvittransaction.entities.request.CollectionAirtelRequest;
 import pro.bakoai.apipvittransaction.entities.request.DisbursementAirtelRequest;
 import pro.bakoai.apipvittransaction.entities.request.MerchantRequest;
+import pro.bakoai.apipvittransaction.entities.request.v2.GimacAccount;
+import pro.bakoai.apipvittransaction.entities.request.v2.GimacTransactionRequest;
 import pro.bakoai.apipvittransaction.enums.Operator;
 import pro.bakoai.apipvittransaction.enums.TransactionCharge;
 import pro.bakoai.apipvittransaction.enums.TransactionOperation;
@@ -16,7 +18,9 @@ import pro.bakoai.apipvittransaction.http.entities.TransactionVisaRequest;
 import pro.bakoai.apipvittransaction.http.entities.request.TransactionMoovRequest;
 import pro.bakoai.apipvittransaction.http.entities.response.TransactionMoovResponse;
 
+import java.time.Instant;
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Optional;
 
 @Component
@@ -535,6 +539,53 @@ public class TransactionMapper {
                 .redirectUrl(transactionUrl.getRedirectionUrl())
                 .amount(transactionUrl.getAmountSentToOperator())
                 .currency("XAF")
+                .build();
+    }
+
+    public GimacTransactionRequest toGimacRequest(Transaction transaction, String participantCode, String identifierType) {
+
+        GimacAccount sourceAccount = null;
+        GimacAccount targetAccount = null;
+
+        String walletSource =  null;
+        String walletTarget = null;
+
+        if (transaction.getOperation().equals(TransactionOperation.PAYMENT)) {
+            if (identifierType.equals("ACCOUNT")) {
+                sourceAccount = new GimacAccount();
+                sourceAccount.setIdentifier(transaction.getMsisdn());
+                sourceAccount.setIdentifier(identifierType);
+            } else {
+                walletSource = transaction.getMsisdn();
+            }
+
+        }
+
+        if (transaction.getOperation().equals(TransactionOperation.GIVE_CHANGE)) {
+            if (identifierType.equals("ACCOUNT")) {
+                targetAccount = new GimacAccount();
+                targetAccount.setIdentifier(transaction.getMsisdn());
+                targetAccount.setIdentifier(identifierType);
+            } else {
+                walletTarget = transaction.getMsisdn();
+            }
+
+        }
+
+        String wallet = transaction.getOperation().equals(TransactionOperation.PAYMENT) ? walletSource : walletTarget;
+
+
+        return GimacTransactionRequest.builder()
+                .transactionDate(Instant.from(transaction.getTransactionDate()).toEpochMilli())
+                .amount(transaction.getAmount())
+                .info(transaction.getFreeInfo())
+                .currency("950")
+                .reference(transaction.getOperatorTransactionId())
+                .toOperator(participantCode)
+                .destination(wallet)
+                .sourceAccounts(sourceAccount != null ? List.of(sourceAccount) : null)
+                .destinationAccounts(targetAccount != null ? List.of(targetAccount) : null)
+                .expiresIn(0)
                 .build();
     }
 }

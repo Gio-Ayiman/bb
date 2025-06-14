@@ -22,8 +22,10 @@ public class KycServiceV2 {
     private final KycMapper kycMapper;
     private final GimacService gimacService;
 
-    public KycResponse getKyc(OperatorType type, String identifier, String participantCode) {
+    public KycResponse getKyc(OperatorType type, String identifier, String participantCode, boolean isTestMode) {
         log.info("getKyc({}, {}, {})", type, identifier, participantCode);
+
+        if(isTestMode) return kycMapper.fakeData(identifier);
 
         String reference = Helper.generateMillisecondRef(Const.KYC);
 

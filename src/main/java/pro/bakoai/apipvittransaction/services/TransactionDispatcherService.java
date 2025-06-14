@@ -4,7 +4,6 @@ import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.context.ApplicationEvent;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import pro.bakoai.apipvittransaction.config.AirtelFeeProperties;
@@ -15,9 +14,8 @@ import pro.bakoai.apipvittransaction.core.utils.Helper;
 import pro.bakoai.apipvittransaction.entities.*;
 import pro.bakoai.apipvittransaction.entities.dtos.InternalTransactionStatusDto;
 import pro.bakoai.apipvittransaction.entities.dtos.NotificationDto;
-import pro.bakoai.apipvittransaction.enums.*;
 import pro.bakoai.apipvittransaction.enums.Operator;
-import pro.bakoai.apipvittransaction.event.MerchantCallbackEvent;
+import pro.bakoai.apipvittransaction.enums.*;
 import pro.bakoai.apipvittransaction.event.SendCallbackEvent;
 import pro.bakoai.apipvittransaction.event.TransactionStatusChangeFromCallbackEvent;
 import pro.bakoai.apipvittransaction.http.config.ApplicationProperties;
@@ -43,7 +41,7 @@ public class TransactionDispatcherService {
     private EntityManager entityManager;
 
     public Object dispatchTransaction(TransactionRequest request) {
-        log.info("TransactionDispatcherService.dispatchTransaction()");
+        log.info("request: {}", request);
 
         commonTransactionService.checkTransactionReference(request.getTransRef(), request.getTransAccountOperation(), request.getTransOperation());
         Boolean isTestAccount = commonTransactionService.isTestAccount(request.getTransAccountOperation());
@@ -66,9 +64,11 @@ public class TransactionDispatcherService {
     public Transaction initiateTransaction(TransactionRequest request) {
         AccountOperation accountOperation = commonTransactionService.getAccountOperationFromRequest(request);
 
-        if (request.getTransAmount() + accountOperation.getBalance() > accountOperation.getMaxBalance()) {
-            log.error("### ERROR TransactionWebService.createWebTransaction() : Operation Account balance has been reached");
-            throw new UnprocessableOperationException(ErrorEnum.OPERATION_ACCOUNT_BALANCE_REACHED);
+        if (!request.getTransOperation().equals(TransactionOperation.GIVE_CHANGE)) {
+            if (request.getTransAmount() + accountOperation.getBalance() > accountOperation.getMaxBalance()) {
+                log.error("### ERROR TransactionWebService.createWebTransaction() : Operation Account balance has been reached");
+                throw new UnprocessableOperationException(ErrorEnum.OPERATION_ACCOUNT_BALANCE_REACHED);
+            }
         }
 
         Transaction transaction = commonTransactionService.createTransactionFromRequest(request, accountOperation);
@@ -128,6 +128,8 @@ public class TransactionDispatcherService {
 
     public Object processRestTransaction(TransactionRequest request) {
         Transaction transaction = initiateTransaction(request);
+
+        if (request.getParticipantCode() != null) return transactionService.processGimacTransaction(transaction, request.getParticipantCode(), request.getIdentifierType());
 
         switch (transaction.getOperator()) {
             case AIRTEL_MONEY -> {

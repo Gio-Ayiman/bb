@@ -14,6 +14,7 @@ import pro.bakoai.apipvittransaction.core.utils.Helper;
 import pro.bakoai.apipvittransaction.entities.*;
 import pro.bakoai.apipvittransaction.entities.request.CollectionAirtelRequest;
 import pro.bakoai.apipvittransaction.entities.request.DisbursementAirtelRequest;
+import pro.bakoai.apipvittransaction.entities.request.v2.GimacTransactionRequest;
 import pro.bakoai.apipvittransaction.enums.*;
 import pro.bakoai.apipvittransaction.enums.Operator;
 import pro.bakoai.apipvittransaction.event.UpdateAccountCommissionBalanceEvent;
@@ -24,6 +25,7 @@ import pro.bakoai.apipvittransaction.http.entities.request.TransactionMoovReques
 import pro.bakoai.apipvittransaction.http.entities.response.TransactionMoovResponse;
 import pro.bakoai.apipvittransaction.http.services.AirtelService;
 import pro.bakoai.apipvittransaction.http.services.MoovService;
+import pro.bakoai.apipvittransaction.http.services.v2.GimacService;
 import pro.bakoai.apipvittransaction.mappers.TransactionMapper;
 import pro.bakoai.apipvittransaction.repositories.TransactionFinalRepository;
 import pro.bakoai.apipvittransaction.repositories.TransactionRepository;
@@ -41,6 +43,7 @@ public class TransactionServiceV2 {
     private final AirtelService airtelService;
     private final MoovService moovService;
     private final TransactionFinalRepository transactionFinalRepository;
+    private final GimacService gimacService;
 
     @PersistenceContext
     private EntityManager entityManager;
@@ -235,4 +238,9 @@ public class TransactionServiceV2 {
         return null;
     }
 
+    public Object processGimacTransaction(Transaction transaction, String participantCode, String identifierType) {
+        GimacTransactionRequest request = transactionMapper.toGimacRequest(transaction, participantCode, identifierType);
+
+        return gimacService.sendTransaction(request, identifierType, transaction.getOperation());
+    }
 }
