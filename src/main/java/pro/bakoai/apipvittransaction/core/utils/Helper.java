@@ -380,15 +380,15 @@ public class Helper {
     }
 
     public Double calculateFees(AbstractTransaction transaction, AccountOperation accountOperation) {
-        return feeScheduleService.feesCalculation(accountOperation, transaction.getOperation(), transaction.getOperator(), transaction.getAmount());
+        return 0.0;
     }
 
     public Double calculateOperatorFees(AbstractTransaction transaction) {
-        return feeScheduleService.operatorFeesScheduleCalculation(transaction.getOperation(), transaction.getOperator(), transaction.getAmount());
+        return 0.0;
     }
 
     public Double calculateFees(AbstractTransaction transaction, AccountOperation accountOperation, Operator operator) {
-        return feeScheduleService.feesCalculation(accountOperation, transaction.getOperation(), operator, transaction.getAmount());
+        return 0.0;
     }
 
     public static Double calculateRoundedFees(Double fees) {
@@ -451,6 +451,15 @@ public class Helper {
 
         Double amountReversed = 0.0;
         Double amountSentToOperator = transaction.getAmount();
+
+        if (transaction.getApiSource().equals(ApiSource.GIMAC)) {
+            amountReversed = transaction.getAmount() - (fees+opFees);
+
+            return TransactionAmounts.builder()
+                    .amountToReversed(amountReversed)
+                    .amountSentToOperator(amountSentToOperator)
+                    .build();
+        }
 
         if (transaction.getOperation().equals(TransactionOperation.PAYMENT) || transaction.getOperation().equals(TransactionOperation.PHYSICAL_PAYMENT)) {
 

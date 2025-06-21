@@ -73,7 +73,8 @@ public class TransactionDispatcherService {
             }
         }
 
-        Transaction transaction = commonTransactionService.createTransactionFromRequest(request, accountOperation);
+        ApiSource apiSource = request.getParticipantCode() != null ? ApiSource.GIMAC : ApiSource.PRIVATE;
+        Transaction transaction = commonTransactionService.createTransactionFromRequest(request, accountOperation, apiSource);
 
         Double fees = Helper.calculateRoundedFees(commonTransactionService.calculateFees(transaction, accountOperation));
         Double opFees = Helper.calculateRoundedFees(commonTransactionService.calculateOperatorFees(transaction));
@@ -104,7 +105,9 @@ public class TransactionDispatcherService {
 //        Double currentAccountBalance = commonTransactionService.getCurrentBalance(accountOperation);
         Double currentAccountBalance = Helper.getCurrentAccountBalance(entityManager, accountOperation);
         Helper.checkAccountBalance(transaction, accountOperation, fees, opFees, currentAccountBalance, entityManager);
-        Helper.checkMinAmount(transaction.getAmountSentToOperator(), commonTransactionService.getMinAmount(transaction.getOperator()));
+
+        String operatorCode = transaction.getApiSource().equals(ApiSource.GIMAC) ? "GIMAC" : transaction.getOperator().name();
+        Helper.checkMinAmount(transaction.getAmountSentToOperator(), commonTransactionService.getMinAmount(operatorCode));
 
         if (Helper.isRepatriationAccountIsMerchant(entityManager, accountOperation)) {
             log.info("PHYSICAL MERCHANT TRANSACTION");

@@ -176,4 +176,8 @@ public abstract class AbstractTransaction {
 
     @Column(name = "PURCHASE_REFERENCE")
     private String purchaseReference;
+
+    @Column(name = "API_SOURCE")
+    @Enumerated(EnumType.STRING)
+    private ApiSource apiSource;
 }
