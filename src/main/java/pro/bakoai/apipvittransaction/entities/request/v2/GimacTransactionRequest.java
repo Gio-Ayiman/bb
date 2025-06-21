@@ -23,4 +23,5 @@ public class GimacTransactionRequest {
     private List<GimacAccount> sourceAccounts;
     private List<GimacAccount> destinationAccounts;
     private long expiresIn;
+    private String purchaseReference;
 }

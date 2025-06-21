@@ -173,4 +173,7 @@ public abstract class AbstractTransaction {
 
     @Column(name = "PVIT_COMMISSION_AIRTEL")
     private Double cpvit;
+
+    @Column(name = "PURCHASE_REFERENCE")
+    private String purchaseReference;
 }

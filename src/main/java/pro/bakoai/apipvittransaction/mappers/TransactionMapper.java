@@ -8,6 +8,7 @@ import pro.bakoai.apipvittransaction.entities.request.CollectionAirtelRequest;
 import pro.bakoai.apipvittransaction.entities.request.DisbursementAirtelRequest;
 import pro.bakoai.apipvittransaction.entities.request.MerchantRequest;
 import pro.bakoai.apipvittransaction.entities.request.v2.GimacAccount;
+import pro.bakoai.apipvittransaction.entities.request.v2.GimacInstantResponse;
 import pro.bakoai.apipvittransaction.entities.request.v2.GimacTransactionRequest;
 import pro.bakoai.apipvittransaction.enums.Operator;
 import pro.bakoai.apipvittransaction.enums.TransactionCharge;
@@ -504,6 +505,19 @@ public class TransactionMapper {
                 .build();
     }
 
+    public TransactionInstantResponse toTransactionResponse(GimacInstantResponse gimac, Operator operator, String accountOperation, String reference, String operatorRef, String message, TransactionOperation operation, int code) {
+
+        return TransactionInstantResponse.builder()
+                .code(code)
+                .status(gimac.getStatus())
+                .message(message)
+                .referenceId(reference)
+                .operationAccount(accountOperation)
+                .internalReferenceId(operatorRef)
+                .operator(operator)
+                .build();
+    }
+
     public TransactionStatusResponse toTransactionStatusResponse(AbstractTransaction transaction) {
         return TransactionStatusResponse.builder()
                 .date(transaction.getCreatedAt())
@@ -542,7 +556,7 @@ public class TransactionMapper {
                 .build();
     }
 
-    public GimacTransactionRequest toGimacRequest(Transaction transaction, String participantCode, String identifierType) {
+    public GimacTransactionRequest toGimacRequest(Transaction transaction, String participantCode, String identifierType, String purchaseReference) {
 
         GimacAccount sourceAccount = null;
         GimacAccount targetAccount = null;
@@ -581,6 +595,7 @@ public class TransactionMapper {
                 .info(transaction.getFreeInfo())
                 .currency("950")
                 .reference(transaction.getOperatorTransactionId())
+                .purchaseReference(purchaseReference)
                 .toOperator(participantCode)
                 .destination(wallet)
                 .sourceAccounts(sourceAccount != null ? List.of(sourceAccount) : null)

@@ -14,6 +14,8 @@ import pro.bakoai.apipvittransaction.core.utils.Helper;
 import pro.bakoai.apipvittransaction.entities.*;
 import pro.bakoai.apipvittransaction.entities.dtos.InternalTransactionStatusDto;
 import pro.bakoai.apipvittransaction.entities.dtos.NotificationDto;
+import pro.bakoai.apipvittransaction.entities.request.v2.GimacRequestCallback;
+import pro.bakoai.apipvittransaction.entities.request.v2.GimacResponseCallback;
 import pro.bakoai.apipvittransaction.enums.Operator;
 import pro.bakoai.apipvittransaction.enums.*;
 import pro.bakoai.apipvittransaction.event.SendCallbackEvent;
@@ -91,8 +93,11 @@ public class TransactionDispatcherService {
         transaction.setAccountOperation(accountOperation);
         transaction.setAmountReversed(Math.abs(transactionAmounts.getAmountToReversed()));
         transaction.setAmountSentToOperator(Math.abs(transactionAmounts.getAmountSentToOperator()));
-        if (request.getTransOperator().equals(Operator.AIRTEL_MONEY)) transaction.setOpFees(transactionAmounts.getAirtelOpFees());
-        transaction.setCpvit(transactionAmounts.getCpvit());
+        if (request.getTransOperator().equals(Operator.AIRTEL_MONEY)) {
+            transaction.setOpFees(transactionAmounts.getAirtelOpFees());
+            transaction.setCpvit(transactionAmounts.getCpvit());
+        }
+
         transaction.setMerchantFinalTransaction(Boolean.FALSE);
 
 
@@ -129,7 +134,9 @@ public class TransactionDispatcherService {
     public Object processRestTransaction(TransactionRequest request) {
         Transaction transaction = initiateTransaction(request);
 
-        if (request.getParticipantCode() != null) return transactionService.processGimacTransaction(transaction, request.getParticipantCode(), request.getIdentifierType());
+        if (request.getParticipantCode() != null) {
+            return transactionService.processGimacTransaction(transaction, request.getParticipantCode(), request.getIdentifierType());
+        }
 
         switch (transaction.getOperator()) {
             case AIRTEL_MONEY -> {
@@ -294,5 +301,9 @@ public class TransactionDispatcherService {
         }
 
         return notificationDto;
+    }
+
+    public GimacResponseCallback handleGimacCallback(GimacRequestCallback callback) {
+        return transactionService.handleGimacCallback(callback);
     }
 }

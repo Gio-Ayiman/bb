@@ -38,6 +38,7 @@ import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Objects;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.stream.Collectors;
 
@@ -328,6 +329,16 @@ public class Helper {
         return transactions.stream()
                 .map(AbstractTransaction::getOperatorTransactionId)
                 .collect(Collectors.joining(", "));
+    }
+
+    public static TransactionStatus fromGimacStatus(String status) {
+        if (Objects.equals(status, "PENDING")) return TransactionStatus.PENDING;
+        else if (Objects.equals(status, "ACCEPTED")) return TransactionStatus.SUCCESS;
+        else if (Objects.equals(status, "REJECTED")) return TransactionStatus.FAILED;
+        else if (Objects.equals(status, "CANCELED")) return TransactionStatus.CANCELED;
+        else if (Objects.equals(status, "SUSPECTED")) return TransactionStatus.AMBIGUOUS;
+
+        return TransactionStatus.AMBIGUOUS;
     }
 
 
