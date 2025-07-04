@@ -50,6 +50,7 @@ public class QrCodeService {
     }
 
     public String staticPayload(String accountOperationCode) {
+        // resolve conflicts
         AccountOperation accountOperation = accountOperationService.getOneByCode(accountOperationCode);
 
         return basicQr(false, accountOperation.getAlias()).build();
