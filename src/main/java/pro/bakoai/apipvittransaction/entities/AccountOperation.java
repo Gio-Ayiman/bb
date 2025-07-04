@@ -81,4 +81,8 @@ public class AccountOperation {
 
     @Column(name = "ALIAS", length = 6)
     private String alias;
+
+    @ManyToOne
+    @JoinColumn(name = "FEE_SCHEDULE_ID", referencedColumnName = "ID")
+    private FeeSchedule feeSchedule;
 }

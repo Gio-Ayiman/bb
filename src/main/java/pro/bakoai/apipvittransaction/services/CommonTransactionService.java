@@ -82,7 +82,6 @@ public class CommonTransactionService {
     }
 
     public Double calculateFees(Transaction transaction, AccountOperation accountOperation) {
-        if (transaction.getApiSource().equals(ApiSource.GIMAC)) return feeScheduleService.feesCalculationV2(accountOperation, transaction.getOperation(), "GIMAC", Math.abs(transaction.getAmount()));
         return feeScheduleService.feesCalculationV2(accountOperation, transaction.getOperation(), transaction.getOperator().name(), Math.abs(transaction.getAmount()));
     }
 
@@ -91,7 +90,6 @@ public class CommonTransactionService {
     }
 
     public Double calculateOperatorFees(Transaction transaction) {
-        if (transaction.getApiSource().equals(ApiSource.GIMAC)) return feeScheduleService.operatorFeesScheduleCalculation(transaction.getOperation(), "GIMAC", Math.abs(transaction.getAmount()));
         return feeScheduleService.operatorFeesScheduleCalculation(transaction.getOperation(), transaction.getOperator().name(), transaction.getAmount());
     }
 

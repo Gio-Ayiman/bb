@@ -257,7 +257,7 @@ public class TransactionServiceV2 {
             code = 400;
         }
 
-        String giveChangeMessage = "Pas encore implementé";
+        String giveChangeMessage = "Message pas encore implementé";
         String paymentMessage = null;
 
         if (transaction.getOperation().equals(TransactionOperation.GIVE_CHANGE)) {
