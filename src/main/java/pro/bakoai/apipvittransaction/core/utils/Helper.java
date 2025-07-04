@@ -2,7 +2,6 @@ package pro.bakoai.apipvittransaction.core.utils;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.persistence.EntityManager;
-import jakarta.persistence.Query;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.codec.binary.Base64;
@@ -64,7 +63,7 @@ public class Helper {
     );
 
 
-    public static Double feesCalculation(FeeSchedule schedule, Double amount) {
+    public static Double feesCalculation(SuperFeeSchedule schedule, Double amount) {
         log.info("Calculating fees for {}", schedule);
 
         AtomicReference<Double> fees = new AtomicReference<>(0.0);

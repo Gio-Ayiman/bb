@@ -1,53 +1,25 @@
 package pro.bakoai.apipvittransaction.entities;
 
-import jakarta.persistence.*;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
 import lombok.*;
-import lombok.experimental.SuperBuilder;
-
-import java.time.LocalDateTime;
 
 @Getter
 @Setter
-@SuperBuilder
+@Builder
 @AllArgsConstructor
 @NoArgsConstructor
 @ToString
-@MappedSuperclass
-@Inheritance(strategy = InheritanceType.TABLE_PER_CLASS)
+@Entity
+@Table(name= "FEE_SCHEDULES")
 public class FeeSchedule {
     @Id
     private Long id;
+    private String label;
+    private boolean active;
 
-    @Column(name = "MIN")
-    private Double min;
-
-    @Column(name = "MAX")
-    private Double max;
-
-    @Column(name = "VARIABLE_PART_CAP")
-    private Double cap;
-
-    @Column(name = "FIXED_PART")
-    private Double fixedPart;
-
-    @Column(name = "VARIABLE_PART")
-    private Double variablePart;
-
-    @Column(name = "ACTIVE")
-    private Boolean active;
-
-    @Column(name = "OPERATOR_ID")
-    private Long operatorId;
-
-    @Column(name = "CREATED_AT")
-    private LocalDateTime createdAt;
-
-    @Column(name = "UPDATED_AT")
-    private LocalDateTime updatedAt;
-
-    @Column(name = "OPERATOR_CODE")
-    private String operatorCode;
-
-    @Column (name = "TYPE_TRANSACTION_CODE")
-    private String typeTransactionCode;
+    @Column(name = "IS_DEFAULT")
+    private String isDefault;
 }

@@ -533,18 +533,6 @@ public class TransactionMapper {
                 .build();
     }
 
-
-    private Operator switchOperator(Operator operator) {
-        return switch (operator) {
-            case AIRTEL_MONEY -> Operator.AIRTEL_MONEY;
-            case MOOV_MONEY -> Operator.MOOV_MONEY;
-            case VISA_MASTERCARD -> Operator.VISA_MASTERCARD;
-            case PAYPAL -> Operator.PAYPAL;
-            case UBA -> Operator.UBA;
-            case UNKNOWN -> Operator.UNKNOWN;
-        };
-    }
-
     public TransactionVisaRequest toTransactionVisa(TransactionUrl transactionUrl) {
         return TransactionVisaRequest.builder()
                 .firstName("BAKOAI")

@@ -106,8 +106,7 @@ public class TransactionDispatcherService {
         Double currentAccountBalance = Helper.getCurrentAccountBalance(entityManager, accountOperation);
         Helper.checkAccountBalance(transaction, accountOperation, fees, opFees, currentAccountBalance, entityManager);
 
-        String operatorCode = transaction.getApiSource().equals(ApiSource.GIMAC) ? "GIMAC" : transaction.getOperator().name();
-        Helper.checkMinAmount(transaction.getAmountSentToOperator(), commonTransactionService.getMinAmount(operatorCode));
+        Helper.checkMinAmount(transaction.getAmountSentToOperator(), commonTransactionService.getMinAmount(transaction.getOperator().name()));
 
         if (Helper.isRepatriationAccountIsMerchant(entityManager, accountOperation)) {
             log.info("PHYSICAL MERCHANT TRANSACTION");

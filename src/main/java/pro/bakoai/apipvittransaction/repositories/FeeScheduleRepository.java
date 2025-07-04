@@ -1,16 +1,12 @@
 package pro.bakoai.apipvittransaction.repositories;
 
 import org.springframework.data.jpa.repository.JpaRepository;
-import org.springframework.data.repository.NoRepositoryBean;
+import org.springframework.stereotype.Repository;
 import pro.bakoai.apipvittransaction.entities.FeeSchedule;
-import pro.bakoai.apipvittransaction.entities.PVitFeeSchedule;
-import pro.bakoai.apipvittransaction.enums.Operator;
 
-import java.util.List;
-@NoRepositoryBean
-public interface FeeScheduleRepository<T extends FeeSchedule> extends JpaRepository<T, Long> {
-    List<T> findAllByOperatorCode(String operatorCode);
-    List<T> findAllByOperatorCodeAndTypeTransactionCode(String operatorCode, String typeTransactionCode);
-//    List<T> findAllByOperatorCodeAndTypeTransactionCodeAndOperationAccountId(String operatorCode, String typeTransactionCode, Long operationAccountId);
+import java.util.Optional;
 
+@Repository
+public interface FeeScheduleRepository extends JpaRepository<FeeSchedule, Long> {
+    Optional<FeeSchedule> findByIsDefaultTrue();
 }

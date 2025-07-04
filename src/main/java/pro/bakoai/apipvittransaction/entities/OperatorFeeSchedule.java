@@ -15,5 +15,5 @@ import lombok.experimental.SuperBuilder;
 @ToString
 @Entity
 @Table(name= "OPERATOR_FEE_SCHEDULES")
-public class OperatorFeeSchedule extends FeeSchedule {
+public class OperatorFeeSchedule extends SuperFeeSchedule {
 }
