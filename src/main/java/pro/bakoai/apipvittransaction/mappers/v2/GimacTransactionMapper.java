@@ -1,0 +1,33 @@
+package pro.bakoai.apipvittransaction.mappers.v2;
+
+import org.springframework.stereotype.Component;
+import pro.bakoai.apipvittransaction.entities.AccountOperation;
+import pro.bakoai.apipvittransaction.entities.Transaction;
+import pro.bakoai.apipvittransaction.entities.request.v2.GimacMerchantPurchaseRequest;
+import pro.bakoai.apipvittransaction.enums.Operator;
+import pro.bakoai.apipvittransaction.enums.TransactionOperation;
+import pro.bakoai.apipvittransaction.enums.TransactionStatus;
+
+import java.time.LocalDateTime;
+
+@Component
+public class GimacTransactionMapper {
+
+    public Transaction toTransactionEvent(GimacMerchantPurchaseRequest request, AccountOperation accountOperation, Operator operator) {
+        if (request == null) return null;
+
+        return Transaction.builder()
+                .createdAt(LocalDateTime.from(request.getCreateTime()))
+                .fees(request.getBillingAmount() - request.getAmount())
+                .accountOperation(accountOperation)
+                .status(TransactionStatus.SUCCESS)
+                .operation(TransactionOperation.PAYMENT)
+                .amountReversed(request.getAmount())
+                .transactionDate(LocalDateTime.now())
+                .sms(request.getDescription())
+                .amount(request.getAmount())
+                .msisdn(request.getWalletDestination())
+                .operator(operator)
+                .build();
+    }
+}

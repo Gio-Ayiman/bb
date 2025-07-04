@@ -1,0 +1,93 @@
+package pro.bakoai.apipvittransaction.services;
+
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.PersistenceContext;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.stereotype.Service;
+import pro.bakoai.apipvittransaction.core.exceptions.GimacException;
+import pro.bakoai.apipvittransaction.core.utils.Helper;
+import pro.bakoai.apipvittransaction.entities.AccountOperation;
+import pro.bakoai.apipvittransaction.entities.Operator;
+import pro.bakoai.apipvittransaction.entities.Transaction;
+import pro.bakoai.apipvittransaction.entities.request.v2.GimacMerchantPurchaseRequest;
+import pro.bakoai.apipvittransaction.entities.request.v2.GimacResponseCallback;
+import pro.bakoai.apipvittransaction.enums.TransactionStatus;
+import pro.bakoai.apipvittransaction.event.SendCallbackEvent;
+import pro.bakoai.apipvittransaction.mappers.v2.GimacTransactionMapper;
+import pro.bakoai.apipvittransaction.repositories.AccountOperationRepository;
+import pro.bakoai.apipvittransaction.repositories.OperatorRepository;
+import pro.bakoai.apipvittransaction.repositories.TransactionRepository;
+
+import java.util.Optional;
+
+@Slf4j
+@Service
+@RequiredArgsConstructor
+public class GimacTransactionService {
+    private final TransactionRepository transactionRepository;
+    private final AccountOperationRepository accountOperationRepository;
+    private final ApplicationEventPublisher eventPublisher;
+    private final OperatorRepository operatorRepository;
+    private final GimacTransactionMapper gimacTransactionMapper;
+
+    @PersistenceContext
+    private EntityManager entityManager;
+
+    public GimacResponseCallback handleMerchantPurchase(GimacMerchantPurchaseRequest merchantPurchaseRequest) {
+        Optional<Transaction> transaction = transactionRepository.findByPurchaseReference(merchantPurchaseRequest.getPurchaseReference());
+
+        if (transaction.isEmpty()) {
+            return initiateInputGimacTransaction(merchantPurchaseRequest);
+        }
+
+        if(!TransactionStatus.PENDING.equals(transaction.get().getStatus()) || !merchantPurchaseRequest.getState().equals("PENDING")) {
+            throw new GimacException("SUSPECTED_TRANSACTION", "This transaction is suspected :" + transaction.get().getPurchaseReference());
+        }
+
+        transaction.get().setStatus(TransactionStatus.SUCCESS);
+        transaction.get().setRealOperatorTransactionId(merchantPurchaseRequest.getIssuerTransactionReference());
+        transactionRepository.save(transaction.get());
+
+        eventPublisher.publishEvent(new SendCallbackEvent(this, transaction.get().getOperatorTransactionId()));
+
+        return GimacResponseCallback.builder()
+                .state("ACCEPTED")
+                .acquirerTransactionRef(transaction.get().getPurchaseReference())
+                .build();
+    }
+
+    public GimacResponseCallback initiateInputGimacTransaction(GimacMerchantPurchaseRequest request) {
+        log.info("gimac initiateInputGimacTransaction");
+
+        if (request.getToMember().equals("43001")) {
+            Optional<AccountOperation> accountOperation = accountOperationRepository.findByAlias(request.getWalletDestination());
+
+            if (accountOperation.isEmpty()) {
+                log.error("Account operation not found {}", request.getWalletDestination());
+                throw new GimacException("WALLET_NOT_FOUND", "This wallet is not found :" + request.getWalletDestination());
+            }
+
+            Optional<Operator> operator = operatorRepository.findByParticipantCode(request.getFromMember());
+
+            if (operator.isEmpty()) {
+                log.error("Operator not found {}", request.getFromMember());
+                throw new GimacException("OPERATOR_NOT_FOUND", "This operator is not found :" + request.getFromMember());
+            }
+
+            Transaction transaction = gimacTransactionMapper.toTransactionEvent(request, accountOperation.get(), pro.bakoai.apipvittransaction.enums.Operator.valueOf(operator.get().getCode()));
+            String reference = Helper.generateOperatorReference(entityManager, transaction);
+            transaction.setOperatorTransactionId(reference);
+            transactionRepository.save(transaction);
+
+            return GimacResponseCallback.builder()
+                    .state("ACCEPTED")
+                    .acquirerTransactionRef(transaction.getOperatorTransactionId())
+                    .build();
+        }
+
+        log.error("Transaction suspected");
+        throw new GimacException("SUSPECTED_TRANSACTION", "This transaction is suspected :" + request.getPurchaseReference());
+    }
+}

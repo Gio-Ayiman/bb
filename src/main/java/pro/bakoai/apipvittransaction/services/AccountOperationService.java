@@ -45,6 +45,13 @@ public class AccountOperationService {
                 .orElseThrow(() -> new EntityNotFoundException(AccountOperation.class));
     }
 
+    public AccountOperation getByAlias(String alias) {
+        log.info("### AccountOperationService.getByAlias({})", alias);
+
+        return accountOperationRepository.findByAlias(alias)
+                .orElseThrow(() -> new EntityNotFoundException(AccountOperation.class));
+    }
+
     public AccountOperation updateBalance(String accountNumber, Double amount, Sens sens) {
         log.info("### AccountOperationService.updateBalance({}, {})", accountNumber, amount);
 

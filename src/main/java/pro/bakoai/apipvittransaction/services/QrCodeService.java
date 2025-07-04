@@ -36,7 +36,7 @@ public class QrCodeService {
     @PersistenceContext
     private EntityManager entityManager;
 
-    public GimacEmvQrBuilder basicQr(boolean isDynamic, String accountOperationCode) {
+    public GimacEmvQrBuilder basicQr(boolean isDynamic, String accountOperationAlias) {
         return new GimacEmvQrBuilder()
                 .withPayloadFormatIndicator()
                 .withPointOfInitiationMethod(isDynamic)
@@ -46,13 +46,13 @@ public class QrCodeService {
                 .withCountryCode("GA")
                 .withMerchantName(gimacProperties.getMerchantName())
                 .withMerchantCity("LIBREVILLE")
-                .withAdditionalData("06", Helper.removeUnderscore(accountOperationCode));
+                .withAdditionalData("06", accountOperationAlias);
     }
 
     public String staticPayload(String accountOperationCode) {
         AccountOperation accountOperation = accountOperationService.getOneByCode(accountOperationCode);
 
-        return basicQr(false, accountOperation.getCode()).build();
+        return basicQr(false, accountOperation.getAlias()).build();
     }
 
     public byte[] staticQrImage(String accountOperationCode) {
@@ -79,7 +79,7 @@ public class QrCodeService {
 
         qrTransactionRepository.save(qrTransaction);
 
-        String payload = basicQr(true, accountOperation.getCode())
+        String payload = basicQr(true, accountOperation.getAlias())
                 .withTransactionAmount(amount.toString())
                 .withAdditionalData("05", transactionId)
                 .build();

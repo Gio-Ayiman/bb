@@ -78,4 +78,7 @@ public class AccountOperation {
     @ManyToOne
     @JoinColumn(name = "operator_id", referencedColumnName = "id")
     private Operator operator;
+
+    @Column(name = "ALIAS", length = 6)
+    private String alias;
 }

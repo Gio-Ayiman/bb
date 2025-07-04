@@ -6,5 +6,18 @@ public enum Operator {
     MOOV_MONEY,
     VISA_MASTERCARD,
     UNKNOWN,
-    PAYPAL
+    PAYPAL,
+    GAB_AIRTEL,
+    GAB_MOOV,
+    CMR_ORANGE,
+    CMR_MTN,
+    CAF_ORANGE,
+    CAF_TELECEL,
+    GNQ_MUNI,
+    COG_AIRTEL,
+    COG_MTN,
+    TCD_AIRTEL,
+    TCD_MOOV,
+    GAB_BGFI_MOBILE,
+    GAB_BGFI_BANK
 }
