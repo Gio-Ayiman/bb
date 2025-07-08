@@ -17,7 +17,7 @@ public class GimacTransactionMapper {
         if (request == null) return null;
 
         return Transaction.builder()
-                .createdAt(LocalDateTime.from(request.getCreateTime()))
+                .createdAt(LocalDateTime.now())
                 .fees(request.getBillingAmount() - request.getAmount())
                 .accountOperation(accountOperation)
                 .status(TransactionStatus.SUCCESS)
