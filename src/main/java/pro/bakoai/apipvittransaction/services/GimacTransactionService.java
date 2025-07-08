@@ -36,6 +36,10 @@ public class GimacTransactionService {
     private EntityManager entityManager;
 
     public GimacResponseCallback handleMerchantPurchase(GimacMerchantPurchaseRequest merchantPurchaseRequest) {
+        if (merchantPurchaseRequest.getPurchaseReference() == null) {
+            return initiateInputGimacTransaction(merchantPurchaseRequest);
+        }
+        
         Optional<Transaction> transaction = transactionRepository.findByPurchaseReference(merchantPurchaseRequest.getPurchaseReference());
 
         if (transaction.isEmpty()) {
