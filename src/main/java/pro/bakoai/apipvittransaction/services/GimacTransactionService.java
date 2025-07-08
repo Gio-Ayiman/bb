@@ -2,6 +2,7 @@ package pro.bakoai.apipvittransaction.services;
 
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
+import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.ApplicationEventPublisher;
@@ -35,11 +36,12 @@ public class GimacTransactionService {
     @PersistenceContext
     private EntityManager entityManager;
 
+    @Transactional
     public GimacResponseCallback handleMerchantPurchase(GimacMerchantPurchaseRequest merchantPurchaseRequest) {
         if (merchantPurchaseRequest.getPurchaseReference() == null) {
             return initiateInputGimacTransaction(merchantPurchaseRequest);
         }
-        
+
         Optional<Transaction> transaction = transactionRepository.findByPurchaseReference(merchantPurchaseRequest.getPurchaseReference());
 
         if (transaction.isEmpty()) {
