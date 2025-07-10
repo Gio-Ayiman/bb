@@ -84,14 +84,13 @@ public class FeeScheduleService {
                 feeSchedule, operator, transactionType.name(), accountOperation.getId());
 
         // 2. Si vide, chercher la grille générale (celles sans compte d’opération)
-        /*if (feeSchedules.isEmpty()) {
-            feeSchedules = pvitFeeScheduleRepository.findAllByOperatorCodeAndTypeTransactionCodeAndOperationAccountIdIsNull(
-                    operator, transactionType.name());
+        if (feeSchedules.isEmpty()) {
+            feeSchedules = pvitFeeScheduleRepository.findAllByFeeScheduleAndOperatorCodeAndTypeTransactionCodeAndOperationAccountIdIsNull(feeSchedule, operator, transactionType.name());
 
             if (feeSchedules.isEmpty()) {
                 throw new UnprocessableOperationException(ErrorEnum.FEES_SCHEDULE_NOT_IMPLEMENTED, amount.toString());
             }
-        }*/
+        }
 
         feeSchedules.forEach(pVitFeeSchedule -> {
             if (pVitFeeSchedule.getTypeTransactionCode() != null && pVitFeeSchedule.getTypeTransactionId() == null)
