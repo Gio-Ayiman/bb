@@ -17,4 +17,5 @@ public class GimacProperties {
     private String bakoaiAcquirerId;
     private String merchantCategoryCode;
     private String merchantName;
+    private String callbackUrl;
 }

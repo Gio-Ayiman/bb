@@ -27,15 +27,6 @@ public class GimacEmvQrBuilder {
         return this;
     }
 
-    /*public GimacEmvQrBuilder withMerchantInfo(String categoryCode, String currency, String countryCode,
-                                              String merchantName, String merchantCity) {
-        data.put("52", String.format("%02d", categoryCode.length()) + categoryCode);
-        data.put("53", String.format("%02d", currency.length()) + currency);
-        data.put("58", String.format("%02d", countryCode.length()) + countryCode);
-        data.put("59", String.format("%02d", merchantName.length()) + merchantName);
-        data.put("60", String.format("%02d", merchantCity.length()) + merchantCity);
-        return this;
-    }*/
     public GimacEmvQrBuilder withMerchantCategoryCode(String categoryCode) {
         data.put("52", String.format("%02d", categoryCode.length()) + categoryCode);
         return this;
@@ -73,20 +64,18 @@ public class GimacEmvQrBuilder {
         return this;
     }
 
-    public GimacEmvQrBuilder withInvoice(String invoiceId) {
-        String addData = "0507" + invoiceId;
-        data.put("62", String.format("%02d", addData.length()) + addData);
+    public GimacEmvQrBuilder withGimacPayData(String rid, String purpose, String callbackUrl) {
+        StringBuilder gimacPay = new StringBuilder();
+        gimacPay.append("00").append(String.format("%02d", rid.length())).append(rid);
+        gimacPay.append("01").append(String.format("%02d", purpose.length())).append(purpose);
+        gimacPay.append("02").append(String.format("%02d", callbackUrl.length())).append(callbackUrl);
+
+        String value = "50" + String.format("%02d", gimacPay.length()) + gimacPay;
+        data.put("62", String.format("%02d", value.length()) + value);
+
         return this;
     }
 
-    /*public String build() {
-        String raw = data.entrySet().stream()
-                .map(entry -> entry.getKey() + entry.getValue())
-                .collect(Collectors.joining());
-
-        String crc = calculateCRC(raw + "6304");
-        return raw + "6304" + crc;
-    }*/
 
     private String calculateCRC(String data) {
         int crc = 0xFFFF;
@@ -118,10 +107,10 @@ public class GimacEmvQrBuilder {
                         .append(String.format("%02d", entry.getValue().length()))
                         .append(entry.getValue());
             }
-            String tag62 = additional.toString();
-            builder.append(tag62)
-                    .append(String.format("%02d", tag62.length()))
-                    .append(tag62);
+            String additionalDataTag = additional.toString();
+            builder.append(additionalDataTag)
+                    .append(String.format("%02d", additionalDataTag.length()))
+                    .append(additionalDataTag);
         }
 
         String dataForCrc = builder.toString() + "6304";

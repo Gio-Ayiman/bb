@@ -19,7 +19,7 @@ public class QrTransaction {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    private Double amount;
+    private Long amount;
 
     @CreationTimestamp
     @Column(updatable = false, name = "CREATED_AT")

@@ -82,6 +82,8 @@ public class GimacTransactionService {
                 throw new GimacException("OPERATOR_NOT_FOUND", "This operator is not found :" + request.getFromMember());
             }
 
+            // TODO : verifier l'unicite d'issuerTransactionRef
+
             Transaction transaction = gimacTransactionMapper.toTransactionEvent(request, accountOperation.get(), pro.bakoai.apipvittransaction.enums.Operator.valueOf(operator.get().getCode()));
             String reference = Helper.generateOperatorReference(entityManager, transaction);
             transaction.setOperatorTransactionId(reference);
