@@ -36,17 +36,16 @@ public class QrCodeService {
     @PersistenceContext
     private EntityManager entityManager;
 
-    public GimacEmvQrBuilder basicQr(boolean isDynamic, String accountOperationAlias) {
+    public GimacEmvQrBuilder basicQr(boolean isDynamic, String accountOperationAlias, String merchantName) {
         return new GimacEmvQrBuilder()
                 .withPayloadFormatIndicator()
                 .withPointOfInitiationMethod(isDynamic)
-                .withMerchantAccountInfo(gimacProperties.getBakoaiId(), gimacProperties.getBakoaiWalletId(), gimacProperties.getBakoaiAcquirerId())
+                .withMerchantAccountInfo(gimacProperties.getBakoaiId(), gimacProperties.getBakoaiAcquirerId(), accountOperationAlias)
                 .withMerchantCategoryCode(gimacProperties.getMerchantCategoryCode())
                 .withTransactionCurrency("950")
                 .withCountryCode("GA")
-                .withMerchantName(gimacProperties.getMerchantName())
+                .withMerchantName(merchantName)
                 .withMerchantCity("LIBREVILLE")
-                .withAdditionalData("06", accountOperationAlias)
                 .withGimacPayData(gimacProperties.getBakoaiId(), "merchant_purchase", gimacProperties.getCallbackUrl());
     }
 
@@ -54,7 +53,7 @@ public class QrCodeService {
         // resolve conflicts
         AccountOperation accountOperation = accountOperationService.getOneByCode(accountOperationCode);
 
-        return basicQr(false, accountOperation.getAlias()).build();
+        return basicQr(false, accountOperation.getAlias(), accountOperation.getMerchant().getNickname()).build();
     }
 
     public byte[] staticQrImage(String accountOperationCode) {
@@ -81,9 +80,8 @@ public class QrCodeService {
 
         qrTransactionRepository.save(qrTransaction);
 
-        String payload = basicQr(true, accountOperation.getAlias())
+        String payload = basicQr(true, accountOperation.getAlias(), accountOperation.getMerchant().getNickname())
                 .withTransactionAmount(amount.toString())
-                .withAdditionalData("05", transactionId)
                 .build();
 
 
