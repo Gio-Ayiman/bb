@@ -46,7 +46,7 @@ public class QrCodeService {
                 .withCountryCode("GA")
                 .withMerchantName(merchantName)
                 .withMerchantCity("LIBREVILLE")
-                .withGimacPayData(gimacProperties.getBakoaiId(), "merchant_purchase", gimacProperties.getCallbackUrl());
+                .withGimacPayData(gimacProperties.getBakoaiId(), "merchant_purchase", gimacProperties.getCallbackUrl(), "4", "0", "2");
     }
 
     public String staticPayload(String accountOperationCode) {
