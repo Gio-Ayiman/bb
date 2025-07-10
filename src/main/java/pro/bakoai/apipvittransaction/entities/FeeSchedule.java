@@ -21,5 +21,5 @@ public class FeeSchedule {
     private boolean active;
 
     @Column(name = "IS_DEFAULT")
-    private String isDefault;
+    private Boolean isDefault;
 }
