@@ -20,6 +20,8 @@ public class GimacTransactionRequest {
     private String reference;
     private String transactionId;
     private String toOperator;
+    private String operator;
+    private String source;
     private List<GimacAccount> sourceAccounts;
     private List<GimacAccount> destinationAccounts;
     private long expiresIn;

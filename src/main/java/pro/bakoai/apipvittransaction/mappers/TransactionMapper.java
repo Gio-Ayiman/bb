@@ -560,6 +560,7 @@ public class TransactionMapper {
                 sourceAccount.setType(identifierType);
             } else {
                 walletSource = transaction.getMsisdn();
+                walletTarget = "550000405";
             }
 
         }
@@ -570,12 +571,11 @@ public class TransactionMapper {
                 targetAccount.setIdentifier(transaction.getMsisdn());
                 targetAccount.setType(identifierType);
             } else {
+                walletSource = "550000405";
                 walletTarget = transaction.getMsisdn();
             }
 
         }
-
-        String wallet = transaction.getOperation().equals(TransactionOperation.PAYMENT) ? walletSource : walletTarget;
 
 
         return GimacTransactionRequest.builder()
@@ -588,8 +588,9 @@ public class TransactionMapper {
                 .currency("950")
                 .reference(transaction.getOperatorTransactionId())
                 .purchaseReference(purchaseReference)
-                .toOperator(participantCode)
-                .destination(wallet)
+                .operator(participantCode)
+                .source(walletSource)
+                .destination(walletTarget)
                 .sourceAccounts(sourceAccount != null ? List.of(sourceAccount) : null)
                 .destinationAccounts(targetAccount != null ? List.of(targetAccount) : null)
                 .expiresIn(0)
