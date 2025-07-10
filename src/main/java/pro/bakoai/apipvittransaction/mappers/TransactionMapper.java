@@ -21,6 +21,7 @@ import pro.bakoai.apipvittransaction.http.entities.response.TransactionMoovRespo
 
 import java.time.Instant;
 import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.util.List;
 import java.util.Optional;
 
@@ -556,7 +557,7 @@ public class TransactionMapper {
             if (identifierType.equals("ACCOUNT")) {
                 sourceAccount = new GimacAccount();
                 sourceAccount.setIdentifier(transaction.getMsisdn());
-                sourceAccount.setIdentifier(identifierType);
+                sourceAccount.setType(identifierType);
             } else {
                 walletSource = transaction.getMsisdn();
             }
@@ -567,7 +568,7 @@ public class TransactionMapper {
             if (identifierType.equals("ACCOUNT")) {
                 targetAccount = new GimacAccount();
                 targetAccount.setIdentifier(transaction.getMsisdn());
-                targetAccount.setIdentifier(identifierType);
+                targetAccount.setType(identifierType);
             } else {
                 walletTarget = transaction.getMsisdn();
             }
@@ -578,7 +579,10 @@ public class TransactionMapper {
 
 
         return GimacTransactionRequest.builder()
-                .transactionDate(Instant.from(transaction.getTransactionDate()).toEpochMilli())
+                .transactionDate(transaction.getTransactionDate()
+                        .atZone(ZoneId.systemDefault())
+                        .toInstant()
+                        .toEpochMilli())
                 .amount(transaction.getAmount())
                 .info(transaction.getFreeInfo())
                 .currency("950")
