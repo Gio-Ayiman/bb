@@ -40,7 +40,7 @@ public class QrCodeService {
         return new GimacEmvQrBuilder()
                 .withPayloadFormatIndicator()
                 .withPointOfInitiationMethod(isDynamic)
-                .withMerchantAccountInfo(gimacProperties.getBakoaiId(), accountOperationAlias, gimacProperties.getBakoaiAcquirerId())
+                .withMerchantAccountInfo(gimacProperties.getBakoaiId(), gimacProperties.getBakoaiAcquirerId(), accountOperationAlias)
                 .withMerchantCategoryCode(gimacProperties.getMerchantCategoryCode())
                 .withTransactionCurrency("950")
                 .withCountryCode("GA")
