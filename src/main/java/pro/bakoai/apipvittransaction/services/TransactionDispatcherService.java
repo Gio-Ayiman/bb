@@ -38,6 +38,7 @@ public class TransactionDispatcherService {
     private final ApplicationProperties applicationProperties;
     private final AirtelFeeProperties airtelFeeProperties;
     private final ApplicationEventPublisher eventPublisher;
+    private final OperatorService operatorService;
 
     @PersistenceContext
     private EntityManager entityManager;
@@ -137,7 +138,8 @@ public class TransactionDispatcherService {
         Transaction transaction = initiateTransaction(request);
 
         if (request.getParticipantCode() != null) {
-            return transactionService.processGimacTransaction(transaction, request.getParticipantCode(), request.getIdentifierType());
+            pro.bakoai.apipvittransaction.entities.Operator operator = operatorService.findOperatorByCode(transaction.getOperator().name());
+            return transactionService.processGimacTransaction(transaction, request.getParticipantCode(), operator.getType());
         }
 
         switch (transaction.getOperator()) {

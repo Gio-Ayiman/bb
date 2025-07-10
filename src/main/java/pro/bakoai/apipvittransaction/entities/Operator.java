@@ -26,4 +26,7 @@ public class Operator {
 
     @Column(name = "PARTICIPANT_CODE")
     private String participantCode;
+
+    @Column(name = "TYPE")
+    private String type;
 }
