@@ -69,7 +69,7 @@ public class TransactionResource {
     @GetMapping(value = "/dynamic-qr", produces = {MediaType.IMAGE_PNG_VALUE, MediaType.TEXT_PLAIN_VALUE})
     public ResponseEntity<?> generateDynamicQr(
         @RequestParam("accountOperationCode") String accountOperationCode,
-        @RequestParam Double amount,
+        @RequestParam Long amount,
         @RequestHeader(value = HttpHeaders.ACCEPT, defaultValue = MediaType.TEXT_PLAIN_VALUE) String header
     ) {
         Object response = qrCodeService.dynamicPayload(accountOperationCode, amount, header);

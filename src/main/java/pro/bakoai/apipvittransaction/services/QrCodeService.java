@@ -46,7 +46,8 @@ public class QrCodeService {
                 .withCountryCode("GA")
                 .withMerchantName(gimacProperties.getMerchantName())
                 .withMerchantCity("LIBREVILLE")
-                .withAdditionalData("06", accountOperationAlias);
+                .withAdditionalData("06", accountOperationAlias)
+                .withGimacPayData(gimacProperties.getBakoaiId(), "merchant_purchase", gimacProperties.getCallbackUrl());
     }
 
     public String staticPayload(String accountOperationCode) {
@@ -66,7 +67,7 @@ public class QrCodeService {
         }
     }
 
-    public Object dynamicPayload(String accountOperationCode, Double amount, String acceptHeader) {
+    public Object dynamicPayload(String accountOperationCode, Long amount, String acceptHeader) {
         log.info("generate dynamic qr code for account operation {} and amount {}", accountOperationCode, amount);
 
         AccountOperation accountOperation = accountOperationService.getOneByCode(accountOperationCode);
