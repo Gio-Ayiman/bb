@@ -78,9 +78,11 @@ public class GimacEmvQrBuilder {
         gimacPay.append("01").append(String.format("%02d", purpose.length())).append(purpose);
         gimacPay.append("02").append(String.format("%02d", callbackUrl.length())).append(callbackUrl);
 
-        String value = "50" + String.format("%02d", gimacPay.length()) + gimacPay;
-        data.put("62", String.format("%02d", value.length()) + value);
+        String additionalData = "50" +
+                String.format("%02d", gimacPay.length()) +
+                gimacPay;
 
+        data.put("62", additionalData);
         return this;
     }
 
