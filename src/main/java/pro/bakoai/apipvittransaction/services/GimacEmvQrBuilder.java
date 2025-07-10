@@ -72,17 +72,23 @@ public class GimacEmvQrBuilder {
         return this;
     }
 
-    public GimacEmvQrBuilder withGimacPayData(String rid, String purpose, String callbackUrl) {
+    public GimacEmvQrBuilder withGimacPayData(String rid, String purpose, String callbackUrl, String media, String location, String presence) {
         StringBuilder gimacPay = new StringBuilder();
         gimacPay.append("00").append(String.format("%02d", rid.length())).append(rid);
         gimacPay.append("01").append(String.format("%02d", purpose.length())).append(purpose);
         gimacPay.append("02").append(String.format("%02d", callbackUrl.length())).append(callbackUrl);
 
-        String additionalData = "50" +
+        String subTag50 = "50" +
                 String.format("%02d", gimacPay.length()) +
                 gimacPay;
 
-        data.put("62", additionalData);
+        String channel = media + location + presence;
+        String subTag11 = "11" + String.format("%02d", channel.length()) + channel;
+
+        // Combine les deux sous-tags dans le tag 62
+        String combinedAdditionalData = subTag11 + subTag50;
+        data.put("62", combinedAdditionalData);
+
         return this;
     }
 
