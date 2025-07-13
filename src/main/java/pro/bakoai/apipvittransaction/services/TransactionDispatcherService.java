@@ -14,7 +14,7 @@ import pro.bakoai.apipvittransaction.core.utils.Helper;
 import pro.bakoai.apipvittransaction.entities.*;
 import pro.bakoai.apipvittransaction.entities.dtos.InternalTransactionStatusDto;
 import pro.bakoai.apipvittransaction.entities.dtos.NotificationDto;
-import pro.bakoai.apipvittransaction.entities.request.v2.GimacMerchantPurchaseRequest;
+import pro.bakoai.apipvittransaction.entities.request.v2.GimacRequest;
 import pro.bakoai.apipvittransaction.entities.request.v2.GimacResponseCallback;
 import pro.bakoai.apipvittransaction.enums.Operator;
 import pro.bakoai.apipvittransaction.enums.*;
@@ -307,7 +307,7 @@ public class TransactionDispatcherService {
         return notificationDto;
     }
 
-    public GimacResponseCallback handleGimacCallback(GimacMerchantPurchaseRequest callback) {
+    public GimacResponseCallback handleGimacCallback(GimacRequest callback) {
         return transactionService.handleGimacCallback(callback);
     }
 }

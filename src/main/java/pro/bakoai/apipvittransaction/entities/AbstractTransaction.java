@@ -172,12 +172,15 @@ public abstract class AbstractTransaction {
     protected String realOperatorTransactionId;
 
     @Column(name = "PVIT_COMMISSION_AIRTEL")
-    private Double cpvit;
+    protected Double cpvit;
 
     @Column(name = "PURCHASE_REFERENCE")
-    private String purchaseReference;
+    protected String purchaseReference;
+
+    @Column(name = "GIMAC_VOUCHER_REFERENCE")
+    protected String voucherReference;
 
     @Column(name = "API_SOURCE")
     @Enumerated(EnumType.STRING)
-    private ApiSource apiSource;
+    protected ApiSource apiSource;
 }

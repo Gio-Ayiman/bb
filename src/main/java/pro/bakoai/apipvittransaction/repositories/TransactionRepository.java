@@ -87,4 +87,6 @@ public interface TransactionRepository extends JpaRepository<Transaction, Long> 
     Double sumUnchecked(@Param("accountOperation") AccountOperation accountOperation);
 
     Optional<Transaction> findByPurchaseReference(String purchaseReference);
+
+    Optional<Transaction> findByVoucherReference(String voucherCode);
 }

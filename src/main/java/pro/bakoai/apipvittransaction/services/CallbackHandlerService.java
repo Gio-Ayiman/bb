@@ -6,7 +6,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import pro.bakoai.apipvittransaction.entities.dtos.InternalTransactionStatusDto;
-import pro.bakoai.apipvittransaction.entities.request.v2.GimacMerchantPurchaseRequest;
+import pro.bakoai.apipvittransaction.entities.request.v2.GimacRequest;
 import pro.bakoai.apipvittransaction.entities.request.v2.GimacResponseCallback;
 import pro.bakoai.apipvittransaction.enums.TransactionStatus;
 import pro.bakoai.apipvittransaction.event.SendCallbackEvent;
@@ -40,7 +40,7 @@ public class CallbackHandlerService {
         eventPublisher.publishEvent(new SendCallbackEvent(this, operatorTransactionId));
     }
 
-    public GimacResponseCallback handleGimacCallback(GimacMerchantPurchaseRequest callback) {
+    public GimacResponseCallback handleGimacCallback(GimacRequest callback) {
           return transactionDispatcherService.handleGimacCallback(callback);
     }
 }

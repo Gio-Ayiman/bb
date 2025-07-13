@@ -16,7 +16,7 @@ import pro.bakoai.apipvittransaction.entities.*;
 import pro.bakoai.apipvittransaction.entities.request.CollectionAirtelRequest;
 import pro.bakoai.apipvittransaction.entities.request.DisbursementAirtelRequest;
 import pro.bakoai.apipvittransaction.entities.request.v2.GimacInstantResponse;
-import pro.bakoai.apipvittransaction.entities.request.v2.GimacMerchantPurchaseRequest;
+import pro.bakoai.apipvittransaction.entities.request.v2.GimacRequest;
 import pro.bakoai.apipvittransaction.entities.request.v2.GimacResponseCallback;
 import pro.bakoai.apipvittransaction.entities.request.v2.GimacTransactionRequest;
 import pro.bakoai.apipvittransaction.enums.*;
@@ -290,7 +290,7 @@ public class TransactionServiceV2 {
 
     }
 
-    public GimacResponseCallback handleGimacCallback(GimacMerchantPurchaseRequest callback) {
+    public GimacResponseCallback handleGimacCallback(GimacRequest callback) {
         Optional<Transaction> transaction = transactionRepository.findByPurchaseReference(callback.getPurchaseReference());
 
         if (transaction.isEmpty()) {

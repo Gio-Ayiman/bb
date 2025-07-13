@@ -3,7 +3,7 @@ package pro.bakoai.apipvittransaction.mappers.v2;
 import org.springframework.stereotype.Component;
 import pro.bakoai.apipvittransaction.entities.AccountOperation;
 import pro.bakoai.apipvittransaction.entities.Transaction;
-import pro.bakoai.apipvittransaction.entities.request.v2.GimacMerchantPurchaseRequest;
+import pro.bakoai.apipvittransaction.entities.request.v2.GimacRequest;
 import pro.bakoai.apipvittransaction.enums.Operator;
 import pro.bakoai.apipvittransaction.enums.TransactionOperation;
 import pro.bakoai.apipvittransaction.enums.TransactionStatus;
@@ -13,7 +13,7 @@ import java.time.LocalDateTime;
 @Component
 public class GimacTransactionMapper {
 
-    public Transaction toTransactionEvent(GimacMerchantPurchaseRequest request, AccountOperation accountOperation, Operator operator) {
+    public Transaction toTransactionEvent(GimacRequest request, AccountOperation accountOperation, Operator operator) {
         if (request == null) return null;
 
         return Transaction.builder()
@@ -28,6 +28,8 @@ public class GimacTransactionMapper {
                 .amount(request.getAmount())
                 .msisdn(request.getWalletDestination())
                 .operator(operator)
+                .voucherReference(request.getVoucherCode())
+                .realOperatorTransactionId(request.getIssuerTransactionReference())
                 .build();
     }
 }
