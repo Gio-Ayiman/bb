@@ -7,7 +7,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import pro.bakoai.apipvittransaction.entities.CallbackObject;
 import pro.bakoai.apipvittransaction.entities.CallbackResponse;
-import pro.bakoai.apipvittransaction.entities.request.v2.GimacMerchantPurchaseRequest;
+import pro.bakoai.apipvittransaction.entities.request.v2.GimacRequest;
 import pro.bakoai.apipvittransaction.entities.request.v2.GimacResponseCallback;
 import pro.bakoai.apipvittransaction.enums.TransactionStatus;
 import pro.bakoai.apipvittransaction.services.CallbackHandlerService;
@@ -30,7 +30,7 @@ public class CallbackResource {
 
 
     @PostMapping("/gimac")
-    public ResponseEntity<GimacResponseCallback> receiveGimacCallback(@RequestBody GimacMerchantPurchaseRequest callback) {
+    public ResponseEntity<GimacResponseCallback> receiveGimacCallback(@RequestBody GimacRequest callback) {
        GimacResponseCallback response = callbackHandlerService.handleGimacCallback(callback);
        return ResponseEntity.ok(response);
     }

@@ -12,7 +12,7 @@ import pro.bakoai.apipvittransaction.core.utils.Helper;
 import pro.bakoai.apipvittransaction.entities.AccountOperation;
 import pro.bakoai.apipvittransaction.entities.Operator;
 import pro.bakoai.apipvittransaction.entities.Transaction;
-import pro.bakoai.apipvittransaction.entities.request.v2.GimacMerchantPurchaseRequest;
+import pro.bakoai.apipvittransaction.entities.request.v2.GimacRequest;
 import pro.bakoai.apipvittransaction.entities.request.v2.GimacResponseCallback;
 import pro.bakoai.apipvittransaction.enums.TransactionStatus;
 import pro.bakoai.apipvittransaction.event.SendCallbackEvent;
@@ -37,7 +37,7 @@ public class GimacTransactionService {
     private EntityManager entityManager;
 
     @Transactional
-    public GimacResponseCallback handleMerchantPurchase(GimacMerchantPurchaseRequest merchantPurchaseRequest) {
+    public GimacResponseCallback handleMerchantPurchase(GimacRequest merchantPurchaseRequest) {
         if (merchantPurchaseRequest.getPurchaseReference() == null) {
             return initiateInputGimacTransaction(merchantPurchaseRequest);
         }
@@ -64,7 +64,7 @@ public class GimacTransactionService {
                 .build();
     }
 
-    public GimacResponseCallback initiateInputGimacTransaction(GimacMerchantPurchaseRequest request) {
+    public GimacResponseCallback initiateInputGimacTransaction(GimacRequest request) {
         log.info("gimac initiateInputGimacTransaction");
 
         if (request.getToMember().equals("43001")) {
@@ -97,5 +97,21 @@ public class GimacTransactionService {
 
         log.error("Transaction suspected");
         throw new GimacException("SUSPECTED_TRANSACTION", "This transaction is suspected :" + request.getPurchaseReference());
+    }
+
+    public void updatePayment(GimacRequest updateRequest) {
+        log.info("gimac updatePayment {}", updateRequest.getVoucherCode());
+
+        Optional<Transaction> transaction = transactionRepository.findByVoucherReference(updateRequest.getVoucherCode());
+
+        if (transaction.isEmpty()) {
+            log.error("Transaction not found {}", updateRequest.getVoucherCode());
+            throw new GimacException("TRANSACTION_NOT_FOUND", "This transaction is not found :" + updateRequest.getVoucherCode());
+        }
+
+        transaction.get().setStatus(Helper.fromGimacStatus(updateRequest.getState()));
+        transaction.get().setSms(updateRequest.getUpdateMessage());
+
+        transactionRepository.save(transaction.get());
     }
 }

@@ -9,7 +9,7 @@ import java.time.Instant;
 @AllArgsConstructor
 @NoArgsConstructor
 @Builder
-public class GimacMerchantPurchaseRequest {
+public class GimacRequest {
     private Double amount;
     private String state;
     private String issuerTransactionReference;
@@ -22,4 +22,5 @@ public class GimacMerchantPurchaseRequest {
     private String walletSource;
     private Double billingAmount;
     private Instant createTime;
+    private String updateMessage;
 }
