@@ -16,6 +16,7 @@ import pro.bakoai.apipvittransaction.entities.request.v2.GimacRequest;
 import pro.bakoai.apipvittransaction.entities.request.v2.GimacResponseCallback;
 import pro.bakoai.apipvittransaction.enums.TransactionStatus;
 import pro.bakoai.apipvittransaction.event.SendCallbackEvent;
+import pro.bakoai.apipvittransaction.http.config.ApplicationProperties;
 import pro.bakoai.apipvittransaction.mappers.v2.GimacTransactionMapper;
 import pro.bakoai.apipvittransaction.repositories.AccountOperationRepository;
 import pro.bakoai.apipvittransaction.repositories.OperatorRepository;
@@ -32,6 +33,7 @@ public class GimacTransactionService {
     private final ApplicationEventPublisher eventPublisher;
     private final OperatorRepository operatorRepository;
     private final GimacTransactionMapper gimacTransactionMapper;
+    private final ApplicationProperties applicationProperties;
 
     @PersistenceContext
     private EntityManager entityManager;
@@ -48,13 +50,15 @@ public class GimacTransactionService {
             return initiateInputGimacTransaction(merchantPurchaseRequest);
         }
 
-        if(!TransactionStatus.PENDING.equals(transaction.get().getStatus()) || !merchantPurchaseRequest.getState().equals("PENDING")) {
+        if (!TransactionStatus.PENDING.equals(transaction.get().getStatus()) || !merchantPurchaseRequest.getState().equals("PENDING")) {
             throw new GimacException("SUSPECTED_TRANSACTION", "This transaction is suspected :" + transaction.get().getPurchaseReference());
         }
 
         transaction.get().setStatus(TransactionStatus.SUCCESS);
         transaction.get().setRealOperatorTransactionId(merchantPurchaseRequest.getIssuerTransactionReference());
+        transaction.get().setResponseCode(applicationProperties.getTransactionSuccessCode());
         transactionRepository.save(transaction.get());
+
 
         eventPublisher.publishEvent(new SendCallbackEvent(this, transaction.get().getOperatorTransactionId()));
 
