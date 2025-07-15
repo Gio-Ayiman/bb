@@ -7,6 +7,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
+import pro.bakoai.apipvittransaction.entities.dtos.GimacRequestUpdate;
 import pro.bakoai.apipvittransaction.entities.request.v2.GimacRequest;
 import pro.bakoai.apipvittransaction.entities.request.v2.GimacResponseCallback;
 import pro.bakoai.apipvittransaction.services.GimacTransactionService;
@@ -26,7 +27,7 @@ public class GimacResource {
     }
 
     @PostMapping("/payments/update")
-    public ResponseEntity<Void> handleUpdate(@RequestBody GimacRequest updateRequest) {
+    public ResponseEntity<Void> handleUpdate(@RequestBody GimacRequestUpdate updateRequest) {
         gimacTransactionService.updatePayment(updateRequest);
         return ResponseEntity.ok().build();
     }
