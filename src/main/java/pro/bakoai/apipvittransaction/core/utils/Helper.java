@@ -330,11 +330,21 @@ public class Helper {
                 .collect(Collectors.joining(", "));
     }
 
-    public static TransactionStatus fromGimacStatus(String status) {
+    public static TransactionStatus fromGimacUpdateStatus(String status) {
         if (Objects.equals(status, "PENDING")) return TransactionStatus.PENDING;
         else if (Objects.equals(status, "ACCEPTED")) return TransactionStatus.SUCCESS;
         else if (Objects.equals(status, "REJECTED")) return TransactionStatus.FAILED;
         else if (Objects.equals(status, "CANCELED")) return TransactionStatus.CANCELED;
+        else if (Objects.equals(status, "SUSPECTED")) return TransactionStatus.AMBIGUOUS;
+
+        return TransactionStatus.AMBIGUOUS;
+    }
+
+    public static TransactionStatus fromGimacInstantStatus(String status) {
+        if (Objects.equals(status, "PENDING")) return TransactionStatus.PENDING;
+        else if (Objects.equals(status, "ACCEPTED")) return TransactionStatus.PENDING;
+        else if (Objects.equals(status, "REJECTED")) return TransactionStatus.FAILED;
+        else if (Objects.equals(status, "CANCELED")) return TransactionStatus.FAILED;
         else if (Objects.equals(status, "SUSPECTED")) return TransactionStatus.AMBIGUOUS;
 
         return TransactionStatus.AMBIGUOUS;

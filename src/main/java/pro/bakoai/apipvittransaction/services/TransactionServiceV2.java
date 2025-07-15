@@ -250,7 +250,7 @@ public class TransactionServiceV2 {
         GimacTransactionRequest request = transactionMapper.toGimacRequest(saved, participantCode, identifierType, purchaseRef);
         GimacInstantResponse response = gimacService.sendTransaction(request, identifierType, saved.getOperation());
 
-        TransactionStatus status = Helper.fromGimacStatus(response.getState());
+        TransactionStatus status = Helper.fromGimacInstantStatus(response.getState());
         if (status.equals(TransactionStatus.FAILED) || status.equals(TransactionStatus.AMBIGUOUS)) {
             saved.setSms(response.getRejectMessage());
             code = 400;
