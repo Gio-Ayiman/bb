@@ -113,7 +113,7 @@ public class GimacTransactionService {
             throw new GimacException("TRANSACTION_NOT_FOUND", "This transaction is not found :" + updateRequest.getVoucherCode());
         }
 
-        transaction.get().setStatus(Helper.fromGimacStatus(updateRequest.getState()));
+        transaction.get().setStatus(Helper.fromGimacUpdateStatus(updateRequest.getState()));
         transaction.get().setSms(updateRequest.getUpdateMessage());
 
         transactionRepository.save(transaction.get());
