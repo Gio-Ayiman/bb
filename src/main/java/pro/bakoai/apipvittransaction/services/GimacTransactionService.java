@@ -12,6 +12,7 @@ import pro.bakoai.apipvittransaction.core.utils.Helper;
 import pro.bakoai.apipvittransaction.entities.AccountOperation;
 import pro.bakoai.apipvittransaction.entities.Operator;
 import pro.bakoai.apipvittransaction.entities.Transaction;
+import pro.bakoai.apipvittransaction.entities.dtos.GimacRequestUpdate;
 import pro.bakoai.apipvittransaction.entities.request.v2.GimacRequest;
 import pro.bakoai.apipvittransaction.entities.request.v2.GimacResponseCallback;
 import pro.bakoai.apipvittransaction.enums.TransactionStatus;
@@ -103,7 +104,7 @@ public class GimacTransactionService {
         throw new GimacException("SUSPECTED_TRANSACTION", "This transaction is suspected :" + request.getPurchaseReference());
     }
 
-    public void updatePayment(GimacRequest updateRequest) {
+    public void updatePayment(GimacRequestUpdate updateRequest) {
         log.info("gimac updatePayment {}", updateRequest.getVoucherCode());
 
         Optional<Transaction> transaction = transactionRepository.findByVoucherReference(updateRequest.getVoucherCode());
