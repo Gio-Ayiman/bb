@@ -506,18 +506,6 @@ public class TransactionMapper {
                 .build();
     }
 
-    public TransactionInstantResponse toTransactionResponse(GimacInstantResponse gimac, Operator operator, String accountOperation, String reference, String operatorRef, String message, TransactionOperation operation, int code) {
-
-        return TransactionInstantResponse.builder()
-                .code(code)
-                .status(gimac.getStatus())
-                .message(message)
-                .referenceId(reference)
-                .operationAccount(accountOperation)
-                .internalReferenceId(operatorRef)
-                .operator(operator)
-                .build();
-    }
 
     public TransactionStatusResponse toTransactionStatusResponse(AbstractTransaction transaction) {
         return TransactionStatusResponse.builder()

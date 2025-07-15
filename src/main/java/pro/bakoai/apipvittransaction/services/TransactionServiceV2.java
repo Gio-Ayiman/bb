@@ -250,12 +250,15 @@ public class TransactionServiceV2 {
         GimacTransactionRequest request = transactionMapper.toGimacRequest(saved, participantCode, identifierType, purchaseRef);
         GimacInstantResponse response = gimacService.sendTransaction(request, identifierType, saved.getOperation());
 
-        if (response.getStatus().equals(TransactionStatus.FAILED) || response.getStatus().equals(TransactionStatus.AMBIGUOUS)) {
-            saved.setStatus(response.getStatus());
-            transactionRepository.save(saved);
-//            eventPublisher.publishEvent(new SendCallbackEvent(this, transaction.getOperatorTransactionId()));
+        TransactionStatus status = Helper.fromGimacStatus(response.getState());
+        if (status.equals(TransactionStatus.FAILED) || status.equals(TransactionStatus.AMBIGUOUS)) {
+            saved.setSms(response.getRejectMessage());
             code = 400;
         }
+
+        saved.setStatus(status);
+        saved.setVoucherReference(response.getVoucherCode());
+        transactionRepository.save(saved);
 
         String giveChangeMessage = "Message pas encore implementé";
         String paymentMessage = null;
@@ -271,7 +274,7 @@ public class TransactionServiceV2 {
         }
 
         if (transaction.getOperation().equals(TransactionOperation.PAYMENT)) {
-            if (!response.getStatus().equals(TransactionStatus.PENDING)) {
+            if (!status.equals(TransactionStatus.PENDING)) {
                 paymentMessage = String.format(Message.PAYMENT_FAILED, transaction.getTransactionId());
             } else {
                 paymentMessage = String.format(Message.PAYMENT_PENDING, transaction.getTransactionId());
@@ -280,7 +283,7 @@ public class TransactionServiceV2 {
 
         return TransactionInstantResponse.builder()
                 .code(code)
-                .status(response.getStatus())
+                .status(status)
                 .message(transaction.getOperation() == TransactionOperation.GIVE_CHANGE ? giveChangeMessage : paymentMessage)
                 .referenceId(transaction.getTransactionId())
                 .internalReferenceId(transaction.getOperatorTransactionId())
@@ -300,7 +303,7 @@ public class TransactionServiceV2 {
                     .build();
         }
 
-        if(!TransactionStatus.PENDING.equals(transaction.get().getStatus()) || !callback.getState().equals("PENDING")) {
+        if (!TransactionStatus.PENDING.equals(transaction.get().getStatus()) || !callback.getState().equals("PENDING")) {
             throw new GimacException("SUSPECTED_TRANSACTION", "This transaction is suspected :" + transaction.get().getPurchaseReference());
         }
 
