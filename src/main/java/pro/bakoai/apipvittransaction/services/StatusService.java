@@ -236,10 +236,10 @@ public class StatusService {
         GimacStatusResponse response = gimacService.getStatus(request).get(0);
 
         return statusMapper.toTransactionStatusDto(
+                transaction.getOperatorTransactionId(),
                 TransactionStatus.valueOf(response.getStatus()),
                 response.getUpdateMessage(),
                 response.getVoucherCode(),
-                transaction.getOperation().equals(TransactionOperation.PAYMENT) || transaction.getOperation().equals(TransactionOperation.PHYSICAL_PAYMENT) ? response.getAcquirerReference() : null,
                 transaction.getOperation().equals(TransactionOperation.GIVE_CHANGE) ? response.getAcquirerReference() : response.getIssuerReference());
     }
 
