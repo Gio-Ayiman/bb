@@ -10,6 +10,7 @@ import pro.bakoai.apipvittransaction.core.exceptions.UnprocessableOperationExcep
 import pro.bakoai.apipvittransaction.core.exceptions.enums.ErrorEnum;
 import pro.bakoai.apipvittransaction.core.utils.Helper;
 import pro.bakoai.apipvittransaction.entities.AbstractTransaction;
+import pro.bakoai.apipvittransaction.entities.ApiSource;
 import pro.bakoai.apipvittransaction.entities.Transaction;
 import pro.bakoai.apipvittransaction.entities.TransactionFinal;
 import pro.bakoai.apipvittransaction.entities.dtos.InternalTransactionStatusDto;
@@ -187,7 +188,7 @@ public class StatusService {
     }
 
     public InternalTransactionStatusDto getTransactionStatus(AbstractTransaction transaction) {
-        if (transaction.getApiSource() != null && transaction.getApiSource().equals("GIMAC")) return gimacCheckStatus(transaction);
+        if (transaction.getApiSource() != null && transaction.getApiSource().equals(ApiSource.GIMAC)) return gimacCheckStatus(transaction);
 
         switch (transaction.getOperator()) {
             case AIRTEL_MONEY -> {
