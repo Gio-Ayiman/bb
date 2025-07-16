@@ -24,14 +24,7 @@ public class UpdateTransactionStatusListener {
     public void onUpdateTransactionStatusEvent(UpdateTransactionStatusEvent event) {
         log.info("Received update transaction status event: {}", event.getOperatorTransactionId());
 
-        AbstractTransaction transaction =  null;
-
-        if (event.getStatusResponse().getApiSource().equals("GIMAC")) {
-            if (event.getStatusResponse().getPurchaseReference() != null) transaction = transactionDispatcherService.findByPurchaseReference(event.getStatusResponse().getPurchaseReference());
-        } else {
-            transaction = transactionDispatcherService.findByOperatorTransactionId(event.getOperatorTransactionId());
-        }
-
+        AbstractTransaction transaction = transactionDispatcherService.findByOperatorTransactionId(event.getOperatorTransactionId());
 
         boolean callbackHasAlreadySent = transactionDispatcherService.callbackHasAlreadySent(transaction, event.getStatusResponse());
         if (callbackHasAlreadySent) return;

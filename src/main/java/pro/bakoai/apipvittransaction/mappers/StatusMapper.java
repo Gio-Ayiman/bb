@@ -46,11 +46,11 @@ public class StatusMapper {
                 .build();
     }
 
-    public InternalTransactionStatusDto toTransactionStatusDto(TransactionStatus status, String message, String voucherCode, String purchaseReference, String realReferenceId) {
+    public InternalTransactionStatusDto toTransactionStatusDto(String operatorReference, TransactionStatus status, String message, String voucherCode, String realReferenceId) {
         if (status == null) return null;
 
         return InternalTransactionStatusDto.builder()
-                .purchaseReference(purchaseReference)
+                .transactionId(operatorReference)
                 .message(message)
                 .status(status)
                 .realReferenceId(realReferenceId)
