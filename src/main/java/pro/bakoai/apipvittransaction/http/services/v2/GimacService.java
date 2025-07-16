@@ -2,16 +2,17 @@ package pro.bakoai.apipvittransaction.http.services.v2;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestClient;
 import pro.bakoai.apipvittransaction.core.utils.Helper;
-import pro.bakoai.apipvittransaction.entities.request.v2.GimacInstantResponse;
-import pro.bakoai.apipvittransaction.entities.request.v2.GimacTransactionRequest;
-import pro.bakoai.apipvittransaction.entities.request.v2.KycRequest;
-import pro.bakoai.apipvittransaction.entities.request.v2.KycResponse;
+import pro.bakoai.apipvittransaction.entities.StatusResponse;
+import pro.bakoai.apipvittransaction.entities.request.v2.*;
 import pro.bakoai.apipvittransaction.enums.TransactionOperation;
 import pro.bakoai.apipvittransaction.http.config.ApplicationProperties;
 import pro.bakoai.apipvittransaction.http.interceptors.RequestInterceptor;
+
+import java.util.List;
 
 @Slf4j
 @Service
@@ -36,6 +37,17 @@ public class GimacService {
                     Helper.throwRightError(response, objectMapper);
                 })
                 .body(KycResponse.class);
+    }
+
+    public List<GimacStatusResponse> getStatus(GimacStatusRequest request) {
+        return restClient.post()
+                .uri("/status")
+                .body(request)
+                .retrieve()
+                .onStatus(status -> status.is4xxClientError() || status.is5xxServerError(), (requestHttp, response) -> {
+                    Helper.throwRightError(response, objectMapper);
+                })
+                .body(new ParameterizedTypeReference<>() {});
     }
 
     public GimacInstantResponse sendTransaction(GimacTransactionRequest request, String identifierType, TransactionOperation operation) {

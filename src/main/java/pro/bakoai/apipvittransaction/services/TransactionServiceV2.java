@@ -227,6 +227,20 @@ public class TransactionServiceV2 {
                 .map(t -> t);
     }
 
+    public Optional<AbstractTransaction> findByPurchaseReference(String transactionId) {
+        log.info("findByPurchaseReference {}", transactionId);
+
+        Optional<AbstractTransaction> transaction = transactionRepository.findByPurchaseReference(transactionId)
+                .map(t -> t);
+
+        if (transaction.isPresent()) {
+            return transaction;
+        }
+
+        return transactionFinalRepository.findByPurchaseReference(transactionId)
+                .map(t -> t);
+    }
+
     public AbstractTransaction save(AbstractTransaction transaction) {
         log.info("Saving transaction {}", transaction.getOperatorTransactionId());
 

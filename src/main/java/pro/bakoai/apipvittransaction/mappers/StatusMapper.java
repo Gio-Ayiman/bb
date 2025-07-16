@@ -4,6 +4,7 @@ import org.springframework.stereotype.Component;
 import pro.bakoai.apipvittransaction.entities.StatusResponse;
 import pro.bakoai.apipvittransaction.entities.dtos.InternalTransactionStatusDto;
 import pro.bakoai.apipvittransaction.entities.request.OrabankStatusResponse;
+import pro.bakoai.apipvittransaction.entities.request.v2.GimacStatusResponse;
 import pro.bakoai.apipvittransaction.enums.TransactionStatus;
 import pro.bakoai.apipvittransaction.http.entities.AirtelStatusResponse;
 
@@ -42,6 +43,19 @@ public class StatusMapper {
                 .message(null)
                 .status(TransactionStatus.valueOf(statusResponse.getStatus()))
                 .realReferenceId(statusResponse.getOperatorReference())
+                .build();
+    }
+
+    public InternalTransactionStatusDto toTransactionStatusDto(TransactionStatus status, String message, String voucherCode, String purchaseReference, String realReferenceId) {
+        if (status == null) return null;
+
+        return InternalTransactionStatusDto.builder()
+                .purchaseReference(purchaseReference)
+                .message(message)
+                .status(status)
+                .realReferenceId(realReferenceId)
+                .voucherCode(voucherCode)
+                .apiSource("GIMAC")
                 .build();
     }
 }
