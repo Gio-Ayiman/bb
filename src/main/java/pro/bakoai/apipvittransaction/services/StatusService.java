@@ -13,6 +13,8 @@ import pro.bakoai.apipvittransaction.entities.AbstractTransaction;
 import pro.bakoai.apipvittransaction.entities.Transaction;
 import pro.bakoai.apipvittransaction.entities.TransactionFinal;
 import pro.bakoai.apipvittransaction.entities.dtos.InternalTransactionStatusDto;
+import pro.bakoai.apipvittransaction.entities.request.v2.GimacStatusRequest;
+import pro.bakoai.apipvittransaction.entities.request.v2.GimacStatusResponse;
 import pro.bakoai.apipvittransaction.enums.TransactionOperation;
 import pro.bakoai.apipvittransaction.enums.TransactionStatus;
 import pro.bakoai.apipvittransaction.event.MerchantCallbackEvent;
@@ -21,6 +23,7 @@ import pro.bakoai.apipvittransaction.event.UpdateTransactionStatusEvent;
 import pro.bakoai.apipvittransaction.http.services.AirtelService;
 import pro.bakoai.apipvittransaction.http.services.MoovService;
 import pro.bakoai.apipvittransaction.http.services.VisaService;
+import pro.bakoai.apipvittransaction.http.services.v2.GimacService;
 import pro.bakoai.apipvittransaction.mappers.StatusMapper;
 import pro.bakoai.apipvittransaction.mappers.TransactionMapper;
 import pro.bakoai.apipvittransaction.repositories.TransactionFinalRepository;
@@ -44,6 +47,7 @@ public class StatusService {
     private final ApplicationEventPublisher eventPublisher;
     private final TransactionMapper transactionMapper;
     private final StatusMapper statusMapper;
+    private final GimacService gimacService;
 
     public void refreshStatus(String operatorTransactionId) {
         log.info("### StatusService.refreshStatus({})", operatorTransactionId);
@@ -183,6 +187,8 @@ public class StatusService {
     }
 
     public InternalTransactionStatusDto getTransactionStatus(AbstractTransaction transaction) {
+        if (transaction.getApiSource() != null && transaction.getApiSource().equals("GIMAC")) return gimacCheckStatus(transaction);
+
         switch (transaction.getOperator()) {
             case AIRTEL_MONEY -> {
                 return statusMapper.toTransactionStatusDto(
@@ -206,6 +212,34 @@ public class StatusService {
                 return null;
             }
         }
+    }
+
+    private InternalTransactionStatusDto gimacCheckStatus(AbstractTransaction transaction) {
+        log.info("gimac check status {}", transaction.getOperatorTransactionId());
+
+        GimacStatusRequest.GimacStatusRequestBuilder builder = GimacStatusRequest.builder();
+
+        if (transaction.getOperation().equals(TransactionOperation.PAYMENT) || transaction.getOperation().equals(TransactionOperation.PHYSICAL_PAYMENT)) {
+            builder.asAcquirer(true);
+            builder.asIssuer(null);
+            builder.reference(transaction.getPurchaseReference());
+        }
+
+        if (transaction.getOperation().equals(TransactionOperation.GIVE_CHANGE)) {
+            builder.asIssuer(true);
+            builder.asAcquirer(false);
+            builder.reference(transaction.getOperatorTransactionId());
+        }
+
+        GimacStatusRequest request = builder.build();
+        GimacStatusResponse response = gimacService.getStatus(request).get(0);
+
+        return statusMapper.toTransactionStatusDto(
+                TransactionStatus.valueOf(response.getStatus()),
+                response.getUpdateMessage(),
+                response.getVoucherCode(),
+                transaction.getOperation().equals(TransactionOperation.PAYMENT) || transaction.getOperation().equals(TransactionOperation.PHYSICAL_PAYMENT) ? response.getAcquirerReference() : null,
+                transaction.getOperation().equals(TransactionOperation.GIVE_CHANGE) ? response.getAcquirerReference() : response.getIssuerReference());
     }
 
     public void proceedStatusV2(AbstractTransaction transaction, InternalTransactionStatusDto status) {

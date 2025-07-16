@@ -217,6 +217,7 @@ public class TransactionDispatcherService {
     }
 
     public AbstractTransaction updateTransactionStatus(AbstractTransaction transaction, InternalTransactionStatusDto status) {
+        transaction.setVoucherReference(status.getVoucherCode());
         transaction.setStatus(status.getStatus());
         transaction.setUpdatedAt(LocalDateTime.now());
         transaction.setUpdatedBy("CALLBACK OR REFRESH STATUS");
@@ -309,5 +310,14 @@ public class TransactionDispatcherService {
 
     public GimacResponseCallback handleGimacCallback(GimacRequest callback) {
         return transactionService.handleGimacCallback(callback);
+    }
+
+    public AbstractTransaction findByPurchaseReference(String purchaseReference) {
+        Optional<AbstractTransaction> trans = transactionService.findByPurchaseReference(purchaseReference);
+        if (trans.isPresent()) {
+            return trans.get();
+        }
+
+        throw new UnprocessableOperationException(ErrorEnum.TRANSACTION_NOT_FOUND);
     }
 }

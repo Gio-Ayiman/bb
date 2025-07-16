@@ -15,4 +15,7 @@ public class InternalTransactionStatusDto {
     private String message;
     private TransactionStatus status;
     private String realReferenceId;
+    private String voucherCode;
+    private String purchaseReference;
+    private String apiSource;
 }
