@@ -5,6 +5,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.stereotype.Repository;
+import pro.bakoai.apipvittransaction.entities.ApiSource;
 import pro.bakoai.apipvittransaction.entities.TransactionFinal;
 import pro.bakoai.apipvittransaction.enums.Operator;
 import pro.bakoai.apipvittransaction.enums.TransactionOperation;
@@ -45,4 +46,6 @@ public interface TransactionFinalRepository extends JpaRepository<TransactionFin
     void archiveTransactionsOlderThan(LocalDateTime threshold);
 
     Optional<TransactionFinal> findByPurchaseReference(String transactionId);
+
+    List<TransactionFinal> findAllByTransactionDateBetweenAndApiSourceAndStatus(LocalDateTime start, LocalDateTime end, ApiSource apiSource, TransactionStatus status);
 }
