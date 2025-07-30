@@ -4,8 +4,10 @@ import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
+import pro.bakoai.apipvittransaction.config.GimacProperties;
 import pro.bakoai.apipvittransaction.consts.Message;
 import pro.bakoai.apipvittransaction.core.exceptions.GimacException;
 import pro.bakoai.apipvittransaction.core.exceptions.UnprocessableOperationException;
@@ -47,6 +49,10 @@ public class TransactionServiceV2 {
     private final MoovService moovService;
     private final TransactionFinalRepository transactionFinalRepository;
     private final GimacService gimacService;
+
+    @Value("${gimac.bakoai-wallet-target}")
+    private String gimacWalletDestination;
+
 
     @PersistenceContext
     private EntityManager entityManager;
@@ -261,7 +267,7 @@ public class TransactionServiceV2 {
         Transaction saved = transactionRepository.save(transaction);
         int code = 200;
 
-        GimacTransactionRequest request = transactionMapper.toGimacRequest(saved, participantCode, identifierType, purchaseRef);
+        GimacTransactionRequest request = transactionMapper.toGimacRequest(saved, participantCode, identifierType, purchaseRef, gimacWalletDestination);
         GimacInstantResponse response = gimacService.sendTransaction(request, identifierType, saved.getOperation());
 
         TransactionStatus status = Helper.fromGimacInstantStatus(response.getState());
