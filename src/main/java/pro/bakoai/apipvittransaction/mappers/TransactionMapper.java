@@ -533,7 +533,7 @@ public class TransactionMapper {
                 .build();
     }
 
-    public GimacTransactionRequest toGimacRequest(Transaction transaction, String participantCode, String identifierType, String purchaseReference) {
+    public GimacTransactionRequest toGimacRequest(Transaction transaction, String participantCode, String identifierType, String purchaseReference, String target) {
 
         GimacAccount sourceAccount = null;
         GimacAccount targetAccount = null;
@@ -548,7 +548,7 @@ public class TransactionMapper {
                 sourceAccount.setType(identifierType);
             } else {
                 walletSource = transaction.getMsisdn();
-                walletTarget = "550000405";
+                walletTarget = target;
             }
 
         }
@@ -559,7 +559,7 @@ public class TransactionMapper {
                 targetAccount.setIdentifier(transaction.getMsisdn());
                 targetAccount.setType(identifierType);
             } else {
-                walletSource = "550000405";
+                walletSource = target;
                 walletTarget = transaction.getMsisdn();
             }
 

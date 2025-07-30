@@ -90,7 +90,21 @@ public class CronService {
         groupedTransactions.forEach((accountOperation, operationMap) -> {
             operationMap.forEach((operation, transactionList) -> {
                 processNormalTransactions(accountOperation, operation, transactionList);
-                updateSystemAccountCommission(operation, transactionList, Operator.valueOf(accountOperation.getOperator().getCode()), "XAF");
+
+                Map<String, List<Transaction>> byOperator = transactionList.stream()
+                        .collect(Collectors.groupingBy(t -> t.getOperator().name()));
+
+                // Pour chaque opérateur, exécuter la logique de commission
+                byOperator.forEach((operatorCode, transactionsForOperator) -> {
+                    try {
+                        Operator operatorEnum = Operator.valueOf(operatorCode);
+                        updateSystemAccountCommission(operation, transactionsForOperator, operatorEnum, "XAF");
+                    } catch (IllegalArgumentException e) {
+                        log.warn("Opérateur inconnu ignoré : {}", operatorCode);
+                    }
+                });
+
+//                updateSystemAccountCommission(operation, transactionList, Operator.valueOf(accountOperation.getOperator().getCode()), "XAF");
             });
         });
 
