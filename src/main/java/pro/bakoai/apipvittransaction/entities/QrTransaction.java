@@ -3,7 +3,9 @@ package pro.bakoai.apipvittransaction.entities;
 import jakarta.persistence.*;
 import lombok.*;
 import org.hibernate.annotations.CreationTimestamp;
+import pro.bakoai.apipvittransaction.enums.TransactionOperation;
 
+import javax.print.attribute.standard.MediaSize;
 import java.time.LocalDateTime;
 
 @Getter
@@ -31,4 +33,19 @@ public class QrTransaction {
 
     @Column(name = "OPERATOR_TRANSACTION_ID")
     private String operatorTransactionId;
+
+    @Column(name = "CALLBACK_URL_CODE")
+    private String callbackUrlCode;
+
+    @Column(name = "REFERENCE")
+    private String reference;
+
+    @Column(name = "OPERATION")
+    private TransactionOperation operation;
+
+    @Column(name = "TERMINAL_ID")
+    private String terminalId;
+
+    @Column(name = "IS_DYNAMIC")
+    private boolean dynamic;
 }

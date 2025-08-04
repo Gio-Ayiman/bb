@@ -14,12 +14,9 @@ import pro.bakoai.apipvittransaction.core.exceptions.ErrorResponse;
 import pro.bakoai.apipvittransaction.entities.*;
 import pro.bakoai.apipvittransaction.entities.request.UpdateVisaStatusRequest;
 import pro.bakoai.apipvittransaction.entities.request.UpdateVisaStatusResponse;
-import pro.bakoai.apipvittransaction.enums.Service;
 import pro.bakoai.apipvittransaction.enums.TransactionOperation;
 import pro.bakoai.apipvittransaction.enums.TransactionStatus;
 import pro.bakoai.apipvittransaction.services.*;
-
-import java.util.Arrays;
 
 @RestController
 @RequiredArgsConstructor
@@ -45,37 +42,35 @@ public class TransactionResource {
         return ResponseEntity.ok(response);
     }
 
-    @GetMapping(value = "/static-qr", produces = {MediaType.IMAGE_PNG_VALUE, MediaType.TEXT_PLAIN_VALUE})
+    @GetMapping(value = "/static-qr", produces = {MediaType.IMAGE_PNG_VALUE, MediaType.APPLICATION_JSON_VALUE})
     public ResponseEntity<?> generateStaticQR(
             @RequestParam("accountOperationCode") String accountOperationCode,
-            @RequestHeader(value = HttpHeaders.ACCEPT, defaultValue = MediaType.TEXT_PLAIN_VALUE) String header) {
+            @RequestParam("terminalId") String terminalId,
+            @RequestParam("operation") TransactionOperation operation,
+            @RequestParam("callbackUrlCode") String callbackUrlCode,
+            @RequestHeader(value = HttpHeaders.ACCEPT, defaultValue = MediaType.APPLICATION_JSON_VALUE) String header) {
 
-
-        if (header.contains(MediaType.TEXT_PLAIN_VALUE)) {
-            String payload = qrCodeService.staticPayload(accountOperationCode);
-
-            return ResponseEntity.status(HttpStatus.OK)
-                    .contentType(MediaType.TEXT_PLAIN)
-                    .body(payload);
-        }
-
-        byte[] qrCode = qrCodeService.staticQrImage(accountOperationCode);
+        Object response = qrCodeService.staticQr(accountOperationCode, terminalId, operation, callbackUrlCode, header);
 
         return ResponseEntity.status(HttpStatus.OK)
-                .contentType(MediaType.IMAGE_PNG)
-                .body(qrCode);
+                .contentType(header.equals(MediaType.IMAGE_PNG_VALUE) ? MediaType.IMAGE_PNG : MediaType.APPLICATION_JSON )
+                .body(response);
     }
 
-    @GetMapping(value = "/dynamic-qr", produces = {MediaType.IMAGE_PNG_VALUE, MediaType.TEXT_PLAIN_VALUE})
+    @GetMapping(value = "/dynamic-qr", produces = {MediaType.IMAGE_PNG_VALUE, MediaType.APPLICATION_JSON_VALUE})
     public ResponseEntity<?> generateDynamicQr(
         @RequestParam("accountOperationCode") String accountOperationCode,
         @RequestParam Long amount,
-        @RequestHeader(value = HttpHeaders.ACCEPT, defaultValue = MediaType.TEXT_PLAIN_VALUE) String header
+        @RequestParam("terminalId") String terminalId,
+        @RequestParam("operation") TransactionOperation operation,
+        @RequestParam("callbackUrlCode") String callbackUrlCode,
+        @RequestParam("reference") String reference,
+        @RequestHeader(value = HttpHeaders.ACCEPT, defaultValue = MediaType.APPLICATION_JSON_VALUE) String header
     ) {
-        Object response = qrCodeService.dynamicPayload(accountOperationCode, amount, header);
+        Object response = qrCodeService.dynamic(accountOperationCode, amount, header, callbackUrlCode, operation, reference, terminalId);
 
         return ResponseEntity.status(HttpStatus.OK)
-                .contentType(header.equals(MediaType.IMAGE_PNG_VALUE) ? MediaType.IMAGE_PNG : MediaType.TEXT_PLAIN )
+                .contentType(header.equals(MediaType.IMAGE_PNG_VALUE) ? MediaType.IMAGE_PNG : MediaType.APPLICATION_JSON )
                 .body(response);
     }
 

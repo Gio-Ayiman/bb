@@ -14,15 +14,19 @@ import org.springframework.stereotype.Service;
 import pro.bakoai.apipvittransaction.config.GimacProperties;
 import pro.bakoai.apipvittransaction.core.utils.Helper;
 import pro.bakoai.apipvittransaction.entities.AccountOperation;
+import pro.bakoai.apipvittransaction.entities.Merchant;
 import pro.bakoai.apipvittransaction.entities.QrTransaction;
+import pro.bakoai.apipvittransaction.entities.request.v2.QrCodeResponse;
+import pro.bakoai.apipvittransaction.enums.TransactionOperation;
+import pro.bakoai.apipvittransaction.enums.TransactionStatus;
 import pro.bakoai.apipvittransaction.repositories.QrTransactionRepository;
 
 import javax.imageio.ImageIO;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayOutputStream;
 import java.nio.charset.StandardCharsets;
-import java.util.Arrays;
 import java.util.Hashtable;
+import java.util.Optional;
 
 @Slf4j
 @Service
@@ -36,51 +40,81 @@ public class QrCodeService {
     @PersistenceContext
     private EntityManager entityManager;
 
-    public GimacEmvQrBuilder basicQr(boolean isDynamic, String accountOperationAlias, String merchantName) {
+    public GimacEmvQrBuilder basicQr(boolean isDynamic, String accountOperationAlias, String merchantName, String country, String city, String terminalId) {
+        String callbackUrl = terminalId != null ? gimacProperties.getCallbackUrl().concat("/").concat(terminalId) : gimacProperties.getCallbackUrl();
         return new GimacEmvQrBuilder()
                 .withPayloadFormatIndicator()
                 .withPointOfInitiationMethod(isDynamic)
                 .withMerchantAccountInfo(gimacProperties.getBakoaiId(), gimacProperties.getBakoaiAcquirerId(), accountOperationAlias)
                 .withMerchantCategoryCode(gimacProperties.getMerchantCategoryCode())
                 .withTransactionCurrency("950")
-                .withCountryCode("GA")
+                .withCountryCode(country)
                 .withMerchantName(merchantName)
-                .withMerchantCity("LIBREVILLE")
-                .withGimacPayData(gimacProperties.getBakoaiId(), "merchant_purchase", gimacProperties.getCallbackUrl(), "4", "0", "2");
+                .withMerchantCity(city.toUpperCase())
+                .withGimacPayData(gimacProperties.getBakoaiId(), "merchant_purchase", callbackUrl, "4", "0", "2");
     }
 
-    public String staticPayload(String accountOperationCode) {
-        // resolve conflicts
+    public String staticPayload(String accountOperationCode, String terminalId) {
         AccountOperation accountOperation = accountOperationService.getOneByCode(accountOperationCode);
+        Merchant merchant = accountOperation.getMerchant();
 
-        return basicQr(false, accountOperation.getAlias(), accountOperation.getMerchant().getNickname()).build();
+        return basicQr(false, accountOperation.getAlias(), merchant.getNickname(), merchant.getCity().getCountry().getIsCode(), accountOperation.getCity().getName(), terminalId).build();
     }
 
-    public byte[] staticQrImage(String accountOperationCode) {
-        String payload = staticPayload(accountOperationCode);
+    public Object staticQr(String accountOperationCode, String terminalId, TransactionOperation operation, String callbackUrlCode, String acceptHeader) {
+        Optional<QrTransaction> qr = qrTransactionRepository.findByAccountOperation_CodeAndDynamicFalse(accountOperationCode);
 
-        try {
-            return generatePngQr(payload, 300);
-        } catch (Exception e) {
-            throw new RuntimeException("Erreur lors de la génération du QR Code", e);
+        String payload = staticPayload(accountOperationCode, terminalId);
+
+        QrTransaction qrTransaction = QrTransaction.builder()
+                .callbackUrlCode(callbackUrlCode)
+                .operation(operation)
+                .terminalId(terminalId)
+                .build();
+
+        qr.ifPresent(qrTransaction1 -> {
+            if (!qr.get().getOperation().equals(operation) || !qr.get().getTerminalId().equals(terminalId) || !qr.get().getCallbackUrlCode().equals(callbackUrlCode)) {
+                qrTransactionRepository.save(qrTransaction);
+                qrTransactionRepository.delete(qrTransaction);
+            }
+        });
+
+
+
+
+        if (acceptHeader.contains(MediaType.IMAGE_PNG_VALUE)) {
+            try {
+                return generatePngQr(payload, 300);
+            } catch (Exception e) {
+                throw new RuntimeException("Erreur lors de la génération du QR Code", e);
+            }
         }
+
+        return QrCodeResponse.builder()
+                .status(TransactionStatus.SUCCESS.name())
+                .data(payload);
     }
 
-    public Object dynamicPayload(String accountOperationCode, Long amount, String acceptHeader) {
+    public Object dynamic(String accountOperationCode, Long amount, String acceptHeader, String callbackUrlCode, TransactionOperation operation, String reference, String terminalId) {
         log.info("generate dynamic qr code for account operation {} and amount {}", accountOperationCode, amount);
 
         AccountOperation accountOperation = accountOperationService.getOneByCode(accountOperationCode);
         String transactionId = Helper.generateQrTransactionReference(entityManager);
+        Merchant merchant = accountOperation.getMerchant();
 
         QrTransaction qrTransaction = QrTransaction.builder()
                 .amount(amount)
                 .accountOperation(accountOperation)
                 .operatorTransactionId(transactionId)
+                .reference(reference)
+                .callbackUrlCode(callbackUrlCode)
+                .operation(operation)
+                .terminalId(terminalId)
                 .build();
 
         qrTransactionRepository.save(qrTransaction);
 
-        String payload = basicQr(true, accountOperation.getAlias(), accountOperation.getMerchant().getNickname())
+        String payload = basicQr(true, accountOperation.getAlias(), merchant.getNickname(), merchant.getCity().getCountry().getIsCode(), accountOperation.getCity().getName(), terminalId)
                 .withTransactionAmount(amount.toString())
                 .build();
 
@@ -94,7 +128,11 @@ public class QrCodeService {
         }
 
 
-        return payload;
+        return QrCodeResponse.builder()
+                .status(TransactionStatus.SUCCESS.name())
+                .reference(transactionId)
+                .merchantReferenceId(reference)
+                .data(payload);
     }
 
     public static byte[] generatePngQr(String payload, int size) throws Exception {

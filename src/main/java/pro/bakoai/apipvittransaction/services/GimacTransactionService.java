@@ -5,6 +5,7 @@ import jakarta.persistence.PersistenceContext;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import pro.bakoai.apipvittransaction.core.exceptions.GimacException;
@@ -39,6 +40,10 @@ public class GimacTransactionService {
     @PersistenceContext
     private EntityManager entityManager;
 
+
+    @Value("${gimac.bakoai-participant-code}")
+    private String gimacParticipantCode;
+
     @Transactional
     public GimacResponseCallback handleMerchantPurchase(GimacRequest merchantPurchaseRequest) {
         if (merchantPurchaseRequest.getPurchaseReference() == null) {
@@ -72,7 +77,7 @@ public class GimacTransactionService {
     public GimacResponseCallback initiateInputGimacTransaction(GimacRequest request) {
         log.info("gimac initiateInputGimacTransaction");
 
-        if (request.getToMember().equals("43001")) {
+        if (request.getToMember().equals(gimacParticipantCode)) {
             Optional<AccountOperation> accountOperation = accountOperationRepository.findByAlias(request.getWalletDestination());
 
             if (accountOperation.isEmpty()) {
