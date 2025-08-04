@@ -85,4 +85,8 @@ public class AccountOperation {
     @ManyToOne
     @JoinColumn(name = "FEE_SCHEDULE_ID", referencedColumnName = "ID")
     private FeeSchedule feeSchedule;
+
+    @ManyToOne
+    @JoinColumn(name = "CITY_ID", referencedColumnName = "ID")
+    private City city;
 }

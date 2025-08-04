@@ -47,4 +47,8 @@ public class Merchant {
     @Column(name = "LAST_WARNING_SENT_AT")
     private LocalDateTime lastWarningSentAt;
 
+
+    @ManyToOne
+    @JoinColumn(name = "CITY_ID", referencedColumnName = "ID")
+    private City city;
 }
