@@ -46,7 +46,7 @@ public class TransactionResource {
     public ResponseEntity<?> generateStaticQR(
             @RequestParam("accountOperationCode") String accountOperationCode,
             @RequestParam("terminalId") String terminalId,
-            @RequestParam("operation") TransactionOperation operation,
+            @RequestParam("transactionType") TransactionOperation operation,
             @RequestParam("callbackUrlCode") String callbackUrlCode,
             @RequestHeader(value = HttpHeaders.ACCEPT, defaultValue = MediaType.APPLICATION_JSON_VALUE) String header) {
 
@@ -62,7 +62,7 @@ public class TransactionResource {
         @RequestParam("accountOperationCode") String accountOperationCode,
         @RequestParam Long amount,
         @RequestParam("terminalId") String terminalId,
-        @RequestParam("operation") TransactionOperation operation,
+        @RequestParam("transactionType") TransactionOperation operation,
         @RequestParam("callbackUrlCode") String callbackUrlCode,
         @RequestParam("reference") String reference,
         @RequestHeader(value = HttpHeaders.ACCEPT, defaultValue = MediaType.APPLICATION_JSON_VALUE) String header
