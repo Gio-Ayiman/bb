@@ -92,7 +92,8 @@ public class QrCodeService {
 
         return QrCodeResponse.builder()
                 .status(TransactionStatus.SUCCESS.name())
-                .data(payload);
+                .data(payload)
+                .build();
     }
 
     public Object dynamic(String accountOperationCode, Long amount, String acceptHeader, String callbackUrlCode, TransactionOperation operation, String reference, String terminalId) {
@@ -132,7 +133,8 @@ public class QrCodeService {
                 .status(TransactionStatus.SUCCESS.name())
                 .reference(transactionId)
                 .merchantReferenceId(reference)
-                .data(payload);
+                .data(payload)
+                .build();
     }
 
     public static byte[] generatePngQr(String payload, int size) throws Exception {
