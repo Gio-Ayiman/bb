@@ -45,7 +45,7 @@ public class TransactionResource {
     @GetMapping(value = "/static-qr", produces = {MediaType.IMAGE_PNG_VALUE, MediaType.APPLICATION_JSON_VALUE})
     public ResponseEntity<?> generateStaticQR(
             @RequestParam("accountOperationCode") String accountOperationCode,
-            @RequestParam("terminalId") String terminalId,
+            @RequestParam(value = "terminalId", required = false) String terminalId,
             @RequestParam("transactionType") TransactionOperation operation,
             @RequestParam("callbackUrlCode") String callbackUrlCode,
             @RequestHeader(value = HttpHeaders.ACCEPT, defaultValue = MediaType.APPLICATION_JSON_VALUE) String header) {
@@ -61,10 +61,10 @@ public class TransactionResource {
     public ResponseEntity<?> generateDynamicQr(
         @RequestParam("accountOperationCode") String accountOperationCode,
         @RequestParam Long amount,
-        @RequestParam("terminalId") String terminalId,
+        @RequestParam(value = "terminalId", required = false) String terminalId,
         @RequestParam("transactionType") TransactionOperation operation,
         @RequestParam("callbackUrlCode") String callbackUrlCode,
-        @RequestParam("reference") String reference,
+        @RequestParam(value = "reference", required = false) String reference,
         @RequestHeader(value = HttpHeaders.ACCEPT, defaultValue = MediaType.APPLICATION_JSON_VALUE) String header
     ) {
         Object response = qrCodeService.dynamic(accountOperationCode, amount, header, callbackUrlCode, operation, reference, terminalId);
