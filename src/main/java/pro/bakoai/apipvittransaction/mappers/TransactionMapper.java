@@ -541,7 +541,7 @@ public class TransactionMapper {
         String walletSource =  null;
         String walletTarget = null;
 
-        if (transaction.getOperation().equals(TransactionOperation.PAYMENT)) {
+        if (transaction.getOperation().equals(TransactionOperation.PAYMENT) || transaction.getOperation().equals(TransactionOperation.PHYSICAL_PAYMENT) ) {
             if (identifierType.equals("ACCOUNT")) {
                 sourceAccount = new GimacAccount();
                 sourceAccount.setIdentifier(transaction.getMsisdn());
