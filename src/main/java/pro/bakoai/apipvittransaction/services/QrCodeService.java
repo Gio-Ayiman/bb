@@ -40,8 +40,7 @@ public class QrCodeService {
     @PersistenceContext
     private EntityManager entityManager;
 
-    public GimacEmvQrBuilder basicQr(boolean isDynamic, String accountOperationAlias, String merchantName, String country, String city, String terminalId) {
-        String callbackUrl = terminalId != null ? gimacProperties.getCallbackUrl().concat("/").concat(terminalId) : gimacProperties.getCallbackUrl();
+    public GimacEmvQrBuilder basicQr(boolean isDynamic, String accountOperationAlias, String merchantName, String country, String city) {
         return new GimacEmvQrBuilder()
                 .withPayloadFormatIndicator()
                 .withPointOfInitiationMethod(isDynamic)
@@ -51,20 +50,20 @@ public class QrCodeService {
                 .withCountryCode(country)
                 .withMerchantName(merchantName)
                 .withMerchantCity(city.toUpperCase())
-                .withGimacPayData(gimacProperties.getBakoaiId(), "merchant_purchase", callbackUrl, "4", "0", "2");
+                .withGimacPayData(gimacProperties.getBakoaiId(), "merchant_purchase", gimacProperties.getCallbackUrl(), "4", "0", "2");
     }
 
-    public String staticPayload(String accountOperationCode, String terminalId) {
+    public String staticPayload(String accountOperationCode) {
         AccountOperation accountOperation = accountOperationService.getOneByCode(accountOperationCode);
         Merchant merchant = accountOperation.getMerchant();
 
-        return basicQr(false, accountOperation.getAlias(), merchant.getNickname(), merchant.getCity().getCountry().getIsCode(), accountOperation.getCity().getName(), terminalId).build();
+        return basicQr(false, accountOperation.getAlias(), merchant.getNickname(), merchant.getCity().getCountry().getIsCode(), accountOperation.getCity().getName()).build();
     }
 
     public Object staticQr(String accountOperationCode, String terminalId, TransactionOperation operation, String callbackUrlCode, String acceptHeader) {
         Optional<QrTransaction> qr = qrTransactionRepository.findByAccountOperation_CodeAndDynamicFalse(accountOperationCode);
 
-        String payload = staticPayload(accountOperationCode, terminalId);
+        String payload = staticPayload(accountOperationCode);
 
         QrTransaction qrTransaction = QrTransaction.builder()
                 .callbackUrlCode(callbackUrlCode)
@@ -74,7 +73,7 @@ public class QrCodeService {
 
         qr.ifPresent(qrTransaction1 -> {
             if (!qr.get().getOperation().equals(operation) || !qr.get().getTerminalId().equals(terminalId) || !qr.get().getCallbackUrlCode().equals(callbackUrlCode)) {
-                qrTransactionRepository.save(qrTransaction);
+                qrTransactionRepository.save(qrTransaction1);
                 qrTransactionRepository.delete(qrTransaction);
             }
         });
@@ -111,11 +110,12 @@ public class QrCodeService {
                 .callbackUrlCode(callbackUrlCode)
                 .operation(operation)
                 .terminalId(terminalId)
+                .dynamic(true)
                 .build();
 
         qrTransactionRepository.save(qrTransaction);
 
-        String payload = basicQr(true, accountOperation.getAlias(), merchant.getNickname(), merchant.getCity().getCountry().getIsCode(), accountOperation.getCity().getName(), terminalId)
+        String payload = basicQr(true, accountOperation.getAlias(), merchant.getNickname(), merchant.getCity().getCountry().getIsCode(), accountOperation.getCity().getName())
                 .withTransactionAmount(amount.toString())
                 .build();
 
