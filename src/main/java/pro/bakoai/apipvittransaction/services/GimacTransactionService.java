@@ -123,5 +123,9 @@ public class GimacTransactionService {
         transaction.get().setSms(updateRequest.getUpdateMessage());
 
         transactionRepository.save(transaction.get());
+
+        if (transaction.get().getMerchantResponseCode() == null) {
+            eventPublisher.publishEvent(new SendCallbackEvent(this, transaction.get().getOperatorTransactionId()));
+        }
     }
 }
