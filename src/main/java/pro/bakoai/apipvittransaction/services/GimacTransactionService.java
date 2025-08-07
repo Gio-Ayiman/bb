@@ -119,12 +119,19 @@ public class GimacTransactionService {
             throw new GimacException("TRANSACTION_NOT_FOUND", "This transaction is not found :" + updateRequest.getVoucherCode());
         }
 
-        transaction.get().setStatus(Helper.fromGimacUpdateStatus(updateRequest.getState()));
+        TransactionStatus status = Helper.fromGimacUpdateStatus(updateRequest.getState());
+        transaction.get().setStatus(status);
         transaction.get().setSms(updateRequest.getUpdateMessage());
+
+        if (status.equals(TransactionStatus.SUCCESS)) {
+            transaction.get().setResponseCode(applicationProperties.getTransactionSuccessCode());
+        } else {
+            transaction.get().setResponseCode(applicationProperties.hashCode());
+        }
 
         transactionRepository.save(transaction.get());
 
-        if (transaction.get().getMerchantResponseCode() == null) {
+        if (transaction.get().getMerchantResponseCode() == null && !status.equals(TransactionStatus.PENDING)) {
             eventPublisher.publishEvent(new SendCallbackEvent(this, transaction.get().getOperatorTransactionId()));
         }
     }
