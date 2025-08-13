@@ -543,8 +543,8 @@ public class TransactionMapper {
                 sourceAccount.setIdentifier(transaction.getMsisdn());
                 sourceAccount.setType(identifierType);
             } else {
-                walletSource = transaction.getMsisdn();
-                walletTarget = account;
+                walletSource = account;
+                walletTarget = transaction.getMsisdn();
             }
 
         }
