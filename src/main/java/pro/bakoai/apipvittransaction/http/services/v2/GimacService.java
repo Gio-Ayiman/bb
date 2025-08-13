@@ -7,6 +7,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestClient;
 import pro.bakoai.apipvittransaction.core.utils.Helper;
 import pro.bakoai.apipvittransaction.entities.StatusResponse;
+import pro.bakoai.apipvittransaction.entities.request.MerchantPurchaseUpdateRequest;
 import pro.bakoai.apipvittransaction.entities.request.v2.*;
 import pro.bakoai.apipvittransaction.enums.TransactionOperation;
 import pro.bakoai.apipvittransaction.http.config.ApplicationProperties;
@@ -51,16 +52,6 @@ public class GimacService {
     }
 
     public GimacInstantResponse sendTransaction(GimacTransactionRequest request, String uri) {
-        /*String uri = "/payment";
-
-        if (operation.equals(TransactionOperation.GIVE_CHANGE)) {
-            if (identifierType.equals("ACCOUNT")) {
-                uri = "/transfer/account-to-account";
-            } else {
-                uri = "/transfer/account-to-wallet";
-            }
-        }
-*/
         return restClient.post()
                 .uri(uri)
                 .body(request)
@@ -69,5 +60,12 @@ public class GimacService {
                     Helper.throwRightError(response, objectMapper);
                 })
                 .body(GimacInstantResponse.class);
+    }
+
+    public void update(MerchantPurchaseUpdateRequest req) {
+        restClient.post()
+                .uri("/update")
+                .body(req)
+                .retrieve();
     }
 }

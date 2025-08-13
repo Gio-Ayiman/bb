@@ -9,21 +9,28 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import pro.bakoai.apipvittransaction.core.exceptions.GimacException;
+import pro.bakoai.apipvittransaction.core.utils.Const;
 import pro.bakoai.apipvittransaction.core.utils.Helper;
 import pro.bakoai.apipvittransaction.entities.AccountOperation;
 import pro.bakoai.apipvittransaction.entities.Operator;
 import pro.bakoai.apipvittransaction.entities.Transaction;
 import pro.bakoai.apipvittransaction.entities.dtos.GimacRequestUpdate;
+import pro.bakoai.apipvittransaction.entities.request.MerchantPurchaseUpdateRequest;
 import pro.bakoai.apipvittransaction.entities.request.v2.GimacRequest;
 import pro.bakoai.apipvittransaction.entities.request.v2.GimacResponseCallback;
+import pro.bakoai.apipvittransaction.entities.request.v2.GimacStatusRequest;
+import pro.bakoai.apipvittransaction.entities.request.v2.GimacStatusResponse;
 import pro.bakoai.apipvittransaction.enums.TransactionStatus;
+import pro.bakoai.apipvittransaction.event.MerchantPurchaseUpdateEvent;
 import pro.bakoai.apipvittransaction.event.SendCallbackEvent;
 import pro.bakoai.apipvittransaction.http.config.ApplicationProperties;
+import pro.bakoai.apipvittransaction.http.services.v2.GimacService;
 import pro.bakoai.apipvittransaction.mappers.v2.GimacTransactionMapper;
 import pro.bakoai.apipvittransaction.repositories.AccountOperationRepository;
 import pro.bakoai.apipvittransaction.repositories.OperatorRepository;
 import pro.bakoai.apipvittransaction.repositories.TransactionRepository;
 
+import java.util.List;
 import java.util.Optional;
 
 @Slf4j
@@ -36,6 +43,7 @@ public class GimacTransactionService {
     private final OperatorRepository operatorRepository;
     private final GimacTransactionMapper gimacTransactionMapper;
     private final ApplicationProperties applicationProperties;
+    private final GimacService gimacService;
 
     @PersistenceContext
     private EntityManager entityManager;
@@ -53,26 +61,73 @@ public class GimacTransactionService {
         Optional<Transaction> transaction = transactionRepository.findByPurchaseReference(merchantPurchaseRequest.getPurchaseReference());
 
         if (transaction.isEmpty()) {
-            return initiateInputGimacTransaction(merchantPurchaseRequest);
+            throw new GimacException("UNKNOWN_TRANSACTION", "This transaction has not been processed.");
+        }
+
+        if (transaction.get().getAccountOperation().getAlias().equals(merchantPurchaseRequest.getWalletDestination())) {
+            return GimacResponseCallback.builder()
+                    .state("REJECTED")
+                    .acquirerTransactionRef(transaction.get().getPurchaseReference())
+                    .build();
         }
 
         if (!TransactionStatus.PENDING.equals(transaction.get().getStatus()) || !merchantPurchaseRequest.getState().equals("PENDING")) {
             throw new GimacException("SUSPECTED_TRANSACTION", "This transaction is suspected :" + transaction.get().getPurchaseReference());
         }
 
-        transaction.get().setStatus(TransactionStatus.SUCCESS);
-        transaction.get().setRealOperatorTransactionId(merchantPurchaseRequest.getIssuerTransactionReference());
-        transaction.get().setResponseCode(applicationProperties.getTransactionSuccessCode());
-        transactionRepository.save(transaction.get());
-
-
-        eventPublisher.publishEvent(new SendCallbackEvent(this, transaction.get().getOperatorTransactionId()));
+        eventPublisher.publishEvent(new MerchantPurchaseUpdateEvent(this, transaction.get(), merchantPurchaseRequest.getIssuerTransactionReference()));
 
         return GimacResponseCallback.builder()
-                .state("ACCEPTED")
+                .state("PENDING")
                 .acquirerTransactionRef(transaction.get().getPurchaseReference())
                 .build();
     }
+
+    @Transactional
+    public void updateMerchantPurchase(Transaction transaction, String issuerTransactionReference) {
+        log.info("Updating merchant purchase transaction reference {}", issuerTransactionReference);
+
+        GimacStatusRequest statusRequest = GimacStatusRequest.builder()
+                .asAcquirer(true)
+                .reference(transaction.getPurchaseReference())
+                .build();
+
+        List<GimacStatusResponse> transactionState = gimacService.getStatus(statusRequest);
+
+        MerchantPurchaseUpdateRequest req = MerchantPurchaseUpdateRequest.builder()
+                .issuerTransactionReference(transaction.getRealOperatorTransactionId())
+                .intent("merchant_purchase")
+                .acquirerTransactionReference(transaction.getPurchaseReference())
+                .updateTime(String.valueOf(System.currentTimeMillis()))
+                .build();
+
+        if (transactionState.isEmpty()) {
+            req.setState("REJECTED");
+            gimacService.update(req);
+        }
+
+        if (transactionState.get(0).getStatus().equals("REJECTED") || transactionState.get(0).getStatus().equals("EXPIRED")) {
+            transaction.setStatus(TransactionStatus.FAILED);
+            transaction.setRealOperatorTransactionId(issuerTransactionReference);
+            transaction.setResponseCode(applicationProperties.getTransactionFailedCode());
+            transactionRepository.save(transaction);
+
+            req.setState("REJECTED");
+            gimacService.update(req);
+
+            eventPublisher.publishEvent(new SendCallbackEvent(this, transaction.getOperatorTransactionId()));
+        }
+
+        transaction.setStatus(TransactionStatus.SUCCESS);
+        transaction.setRealOperatorTransactionId(issuerTransactionReference);
+        transaction.setResponseCode(applicationProperties.getTransactionSuccessCode());
+        transactionRepository.save(transaction);
+        eventPublisher.publishEvent(new SendCallbackEvent(this, transaction.getOperatorTransactionId()));
+
+        req.setState("ACCEPTED");
+        gimacService.update(req);
+    }
+
 
     public GimacResponseCallback initiateInputGimacTransaction(GimacRequest request) {
         log.info("gimac initiateInputGimacTransaction");
@@ -97,11 +152,12 @@ public class GimacTransactionService {
             Transaction transaction = gimacTransactionMapper.toTransactionEvent(request, accountOperation.get(), pro.bakoai.apipvittransaction.enums.Operator.valueOf(operator.get().getCode()));
             String reference = Helper.generateOperatorReference(entityManager, transaction);
             transaction.setOperatorTransactionId(reference);
+            transaction.setPurchaseReference(Helper.generateMillisecondRef(Const.REF_CODE));
             transactionRepository.save(transaction);
 
             return GimacResponseCallback.builder()
-                    .state("ACCEPTED")
-                    .acquirerTransactionRef(transaction.getOperatorTransactionId())
+                    .state("PENDING")
+                    .acquirerTransactionRef(transaction.getPurchaseReference())
                     .build();
         }
 
@@ -109,7 +165,7 @@ public class GimacTransactionService {
         throw new GimacException("SUSPECTED_TRANSACTION", "This transaction is suspected :" + request.getPurchaseReference());
     }
 
-    public void updatePayment(GimacRequestUpdate updateRequest) {
+    public GimacResponseCallback updatePayment(GimacRequestUpdate updateRequest) {
         log.info("gimac updatePayment {}", updateRequest.getVoucherCode());
 
         Optional<Transaction> transaction = transactionRepository.findByVoucherReference(updateRequest.getVoucherCode());
@@ -119,6 +175,7 @@ public class GimacTransactionService {
             throw new GimacException("TRANSACTION_NOT_FOUND", "This transaction is not found :" + updateRequest.getVoucherCode());
         }
 
+
         TransactionStatus status = Helper.fromGimacUpdateStatus(updateRequest.getState());
         transaction.get().setStatus(status);
         transaction.get().setSms(updateRequest.getUpdateMessage());
@@ -126,7 +183,7 @@ public class GimacTransactionService {
         if (status.equals(TransactionStatus.SUCCESS)) {
             transaction.get().setResponseCode(applicationProperties.getTransactionSuccessCode());
         } else {
-            transaction.get().setResponseCode(applicationProperties.hashCode());
+            transaction.get().setResponseCode(applicationProperties.getTransactionFailedCode());
         }
 
         transactionRepository.save(transaction.get());
@@ -134,5 +191,10 @@ public class GimacTransactionService {
         if (transaction.get().getMerchantResponseCode() == null && !status.equals(TransactionStatus.PENDING)) {
             eventPublisher.publishEvent(new SendCallbackEvent(this, transaction.get().getOperatorTransactionId()));
         }
+
+        return GimacResponseCallback.builder()
+                .state(updateRequest.getState())
+                .acquirerTransactionRef(transaction.get().getPurchaseReference())
+                .build();
     }
 }

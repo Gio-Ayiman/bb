@@ -27,8 +27,8 @@ public class GimacResource {
     }
 
     @PostMapping("/payments/update")
-    public ResponseEntity<Void> handleUpdate(@RequestBody GimacRequestUpdate updateRequest) {
-        gimacTransactionService.updatePayment(updateRequest);
-        return ResponseEntity.ok().build();
+    public ResponseEntity<GimacResponseCallback> handleUpdate(@RequestBody GimacRequestUpdate updateRequest) {
+        GimacResponseCallback response = gimacTransactionService.updatePayment(updateRequest);
+        return ResponseEntity.ok(response);
     }
 }
