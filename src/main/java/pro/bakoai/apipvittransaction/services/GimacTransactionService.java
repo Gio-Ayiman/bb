@@ -88,7 +88,7 @@ public class GimacTransactionService {
 
         GimacStatusRequest statusRequest = GimacStatusRequest.builder()
                 .asAcquirer(true)
-                .reference(transaction.getPurchaseReference())
+                .voucherCode(voucherCode)
                 .build();
 
         List<GimacStatusResponse> transactionState = gimacService.getStatus(statusRequest);
