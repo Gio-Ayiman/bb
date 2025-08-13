@@ -20,7 +20,7 @@ public class GimacTransactionMapper {
                 .createdAt(LocalDateTime.now())
                 .fees(request.getBillingAmount() - request.getAmount())
                 .accountOperation(accountOperation)
-                .status(TransactionStatus.SUCCESS)
+                .status(TransactionStatus.PENDING)
                 .operation(TransactionOperation.PAYMENT)
                 .amountReversed(request.getAmount())
                 .transactionDate(LocalDateTime.now())
@@ -29,6 +29,7 @@ public class GimacTransactionMapper {
                 .msisdn(request.getWalletDestination())
                 .operator(operator)
                 .voucherReference(request.getVoucherCode())
+                .transactionId(request.getIssuerTransactionReference())
                 .realOperatorTransactionId(request.getIssuerTransactionReference())
                 .build();
     }
