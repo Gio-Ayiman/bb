@@ -7,17 +7,22 @@ import org.springframework.stereotype.Component;
 import pro.bakoai.apipvittransaction.event.MerchantPurchaseUpdateEvent;
 import pro.bakoai.apipvittransaction.services.GimacTransactionService;
 
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.TimeUnit;
+
 @Component
 @RequiredArgsConstructor
 public class MerchantPurchaseUpdateListener {
     private final GimacTransactionService gimacTransactionService;
+    private final ScheduledExecutorService scheduler;
 
     @EventListener
-    @Transactional
     public void onMerchantPurchaseUpdate(final MerchantPurchaseUpdateEvent event) {
-        gimacTransactionService.updateMerchantPurchase(
-                event.getTransaction(),
-                event.getIssuerTransactionReference()
-        );
+        scheduler.schedule(() -> {
+            gimacTransactionService.updateMerchantPurchase(
+                    event.getTransaction(),
+                    event.getIssuerTransactionReference()
+            );
+        }, 30, TimeUnit.SECONDS);
     }
 }
