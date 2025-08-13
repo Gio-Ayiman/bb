@@ -8,18 +8,14 @@ import pro.bakoai.apipvittransaction.entities.request.CollectionAirtelRequest;
 import pro.bakoai.apipvittransaction.entities.request.DisbursementAirtelRequest;
 import pro.bakoai.apipvittransaction.entities.request.MerchantRequest;
 import pro.bakoai.apipvittransaction.entities.request.v2.GimacAccount;
-import pro.bakoai.apipvittransaction.entities.request.v2.GimacInstantResponse;
 import pro.bakoai.apipvittransaction.entities.request.v2.GimacTransactionRequest;
+import pro.bakoai.apipvittransaction.enums.*;
 import pro.bakoai.apipvittransaction.enums.Operator;
-import pro.bakoai.apipvittransaction.enums.TransactionCharge;
-import pro.bakoai.apipvittransaction.enums.TransactionOperation;
-import pro.bakoai.apipvittransaction.enums.TransactionStatus;
 import pro.bakoai.apipvittransaction.http.entities.GenericResponse;
 import pro.bakoai.apipvittransaction.http.entities.TransactionVisaRequest;
 import pro.bakoai.apipvittransaction.http.entities.request.TransactionMoovRequest;
 import pro.bakoai.apipvittransaction.http.entities.response.TransactionMoovResponse;
 
-import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.List;
@@ -164,7 +160,7 @@ public class TransactionMapper {
             if (response.getStatus().getIsSuccess() && response.getStatus().getStatus().equals(TransactionStatus.SUCCESS))
                 giveChangeMessage = response.getStatus().getMessage();
             if (!response.getStatus().getIsSuccess() && response.getStatus().getStatus().equals(TransactionStatus.FAILED))
-                giveChangeMessage = String.format(Message.GIVE_CHANGE_PAYMENT_FAILED, reference);
+                giveChangeMessage = String.format(Message.GIVE_CHANGE_FAILED, reference);
             if (!response.getStatus().getIsSuccess() && response.getStatus().getStatus().equals(TransactionStatus.AMBIGUOUS))
                 giveChangeMessage = String.format(Message.SMS_GIVE_CHANGE_AMBIGUOUS, reference);
         }
@@ -533,7 +529,7 @@ public class TransactionMapper {
                 .build();
     }
 
-    public GimacTransactionRequest toGimacRequest(Transaction transaction, String participantCode, String identifierType, String purchaseReference, String target) {
+    public GimacTransactionRequest toGimacRequest(Transaction transaction, String participantCode, String identifierType, String purchaseReference, String sourceMode, String source, String account) {
 
         GimacAccount sourceAccount = null;
         GimacAccount targetAccount = null;
@@ -548,23 +544,28 @@ public class TransactionMapper {
                 sourceAccount.setType(identifierType);
             } else {
                 walletSource = transaction.getMsisdn();
-                walletTarget = target;
+                walletTarget = account;
             }
 
         }
 
         if (transaction.getOperation().equals(TransactionOperation.GIVE_CHANGE)) {
+            if (sourceMode.equals(GimacKey.WALLET.name())) {
+                walletSource = source;
+            } else {
+                sourceAccount = new GimacAccount();
+                sourceAccount.setIdentifier(source);
+                sourceAccount.setType(GimacKey.ACCOUNT.name());
+            }
+
             if (identifierType.equals("ACCOUNT")) {
                 targetAccount = new GimacAccount();
                 targetAccount.setIdentifier(transaction.getMsisdn());
                 targetAccount.setType(identifierType);
             } else {
-                walletSource = target;
                 walletTarget = transaction.getMsisdn();
             }
-
         }
-
 
         return GimacTransactionRequest.builder()
                 .transactionDate(transaction.getTransactionDate()
