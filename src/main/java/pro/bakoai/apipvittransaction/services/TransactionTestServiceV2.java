@@ -8,11 +8,9 @@ import org.springframework.stereotype.Service;
 import pro.bakoai.apipvittransaction.consts.Message;
 import pro.bakoai.apipvittransaction.core.exceptions.enums.ErrorEnum;
 import pro.bakoai.apipvittransaction.entities.*;
-import pro.bakoai.apipvittransaction.enums.Sens;
 import pro.bakoai.apipvittransaction.enums.TransactionOperation;
 import pro.bakoai.apipvittransaction.enums.TransactionStatus;
 import pro.bakoai.apipvittransaction.event.MerchantCallbackTestEvent;
-import pro.bakoai.apipvittransaction.event.UpdateBalanceEvent;
 import pro.bakoai.apipvittransaction.mappers.TransactionUrlMapper;
 import pro.bakoai.apipvittransaction.repositories.TransactionTestRepository;
 import pro.bakoai.apipvittransaction.repositories.TransactionUrlRepo;
@@ -77,7 +75,7 @@ public class TransactionTestServiceV2 {
             mess = String.format(Message.GIVE_CHANGE_PAYMENT_SUCCESSFUL, test.getTransactionId());
             statusCode = 200;
         } else if (test.getOperation().equals(TransactionOperation.GIVE_CHANGE) && test.getStatus().equals(TransactionStatus.FAILED)) {
-            mess = String.format(Message.GIVE_CHANGE_PAYMENT_FAILED, test.getTransactionId());
+            mess = String.format(Message.GIVE_CHANGE_FAILED, test.getTransactionId());
             statusCode = 400;
         }
 

@@ -50,8 +50,8 @@ public class GimacService {
                 .body(new ParameterizedTypeReference<>() {});
     }
 
-    public GimacInstantResponse sendTransaction(GimacTransactionRequest request, String identifierType, TransactionOperation operation) {
-        String uri = "/payment";
+    public GimacInstantResponse sendTransaction(GimacTransactionRequest request, String uri) {
+        /*String uri = "/payment";
 
         if (operation.equals(TransactionOperation.GIVE_CHANGE)) {
             if (identifierType.equals("ACCOUNT")) {
@@ -60,7 +60,7 @@ public class GimacService {
                 uri = "/transfer/account-to-wallet";
             }
         }
-
+*/
         return restClient.post()
                 .uri(uri)
                 .body(request)
