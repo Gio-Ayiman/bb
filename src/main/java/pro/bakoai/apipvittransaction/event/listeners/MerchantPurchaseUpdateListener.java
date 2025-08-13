@@ -23,6 +23,6 @@ public class MerchantPurchaseUpdateListener {
                     event.getTransaction(),
                     event.getIssuerTransactionReference()
             );
-        }, 30, TimeUnit.SECONDS);
+        }, 15, TimeUnit.SECONDS);
     }
 }
