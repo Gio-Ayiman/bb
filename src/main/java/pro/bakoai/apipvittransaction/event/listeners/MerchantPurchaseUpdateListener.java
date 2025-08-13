@@ -21,7 +21,8 @@ public class MerchantPurchaseUpdateListener {
         scheduler.schedule(() -> {
             gimacTransactionService.updateMerchantPurchase(
                     event.getTransaction(),
-                    event.getIssuerTransactionReference()
+                    event.getIssuerTransactionReference(),
+                    event.getVoucherCode()
             );
         }, 15, TimeUnit.SECONDS);
     }
