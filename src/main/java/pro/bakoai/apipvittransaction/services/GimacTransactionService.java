@@ -98,6 +98,7 @@ public class GimacTransactionService {
                 .issuerTransactionReference(transaction.getRealOperatorTransactionId())
                 .intent("merchant_purchase")
                 .acquirerTransactionReference(transaction.getPurchaseReference())
+                .voucherCode(transaction.getVoucherReference())
                 .updateTime(String.valueOf(System.currentTimeMillis()))
                 .build();
 

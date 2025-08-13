@@ -25,4 +25,7 @@ public class MerchantPurchaseUpdateRequest {
 
     @JsonProperty("state")
     private String state;
+
+    @JsonProperty("vouchercode")
+    private String voucherCode;
 }
