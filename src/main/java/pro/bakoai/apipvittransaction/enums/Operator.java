@@ -19,5 +19,6 @@ public enum Operator {
     TCD_AIRTEL,
     TCD_MOOV,
     GAB_BGFI_MOBILE,
-    GAB_BGFI_BANK
+    GAB_BGFI_BANK,
+    CMR_ECOBANK_BANK
 }
