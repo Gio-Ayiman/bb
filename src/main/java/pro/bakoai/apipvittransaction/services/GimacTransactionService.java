@@ -16,10 +16,7 @@ import pro.bakoai.apipvittransaction.entities.Operator;
 import pro.bakoai.apipvittransaction.entities.Transaction;
 import pro.bakoai.apipvittransaction.entities.dtos.GimacRequestUpdate;
 import pro.bakoai.apipvittransaction.entities.request.MerchantPurchaseUpdateRequest;
-import pro.bakoai.apipvittransaction.entities.request.v2.GimacRequest;
-import pro.bakoai.apipvittransaction.entities.request.v2.GimacResponseCallback;
-import pro.bakoai.apipvittransaction.entities.request.v2.GimacStatusRequest;
-import pro.bakoai.apipvittransaction.entities.request.v2.GimacStatusResponse;
+import pro.bakoai.apipvittransaction.entities.request.v2.*;
 import pro.bakoai.apipvittransaction.enums.TransactionStatus;
 import pro.bakoai.apipvittransaction.event.MerchantPurchaseUpdateEvent;
 import pro.bakoai.apipvittransaction.event.SendCallbackEvent;
@@ -30,7 +27,9 @@ import pro.bakoai.apipvittransaction.repositories.AccountOperationRepository;
 import pro.bakoai.apipvittransaction.repositories.OperatorRepository;
 import pro.bakoai.apipvittransaction.repositories.TransactionRepository;
 
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 @Slf4j
@@ -213,6 +212,26 @@ public class GimacTransactionService {
         return GimacResponseCallback.builder()
                 .state(updateRequest.getState())
                 .acquirerTransactionRef(transaction.get().getPurchaseReference())
+                .build();
+    }
+
+    public GimacKycResponse getKyc(GimacRequest kyc) {
+        log.info("gimac getKyc {}", kyc.getWalletDestination());
+
+        Optional<AccountOperation> accountOperation = accountOperationRepository.findByAlias(kyc.getWalletDestination());
+
+        if (accountOperation.isEmpty()) {
+            log.error("Account operation not found {}", kyc.getWalletDestination());
+            throw new GimacException("WALLET_NOT_FOUND", "This wallet is not found :" + kyc.getWalletDestination());
+        }
+
+        Map<String, Object> data = new HashMap<>();
+        data.put("firstname", accountOperation.get().getMerchant().getNickname());
+        data.put("secondname", accountOperation.get().getCity().getName());
+
+        return GimacKycResponse.builder()
+                .receiverCustomerData(data)
+                .state("ACCEPTED")
                 .build();
     }
 }
