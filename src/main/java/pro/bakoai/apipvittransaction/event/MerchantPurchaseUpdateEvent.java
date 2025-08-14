@@ -9,10 +9,12 @@ import pro.bakoai.apipvittransaction.services.GimacTransactionService;
 public class MerchantPurchaseUpdateEvent extends ApplicationEvent {
     private final Transaction transaction;
     private final String issuerTransactionReference;
+    private final String voucherCode;
 
-    public MerchantPurchaseUpdateEvent(Object source, Transaction transaction, String issuerTransactionReference) {
+    public MerchantPurchaseUpdateEvent(Object source, Transaction transaction, String issuerTransactionReference, String voucherCode) {
         super(source);
         this.transaction = transaction;
         this.issuerTransactionReference = issuerTransactionReference;
+        this.voucherCode = voucherCode;
     }
 }

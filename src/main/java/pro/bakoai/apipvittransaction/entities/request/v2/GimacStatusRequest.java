@@ -13,4 +13,5 @@ public class GimacStatusRequest {
     private String reference;
     private Boolean asAcquirer;
     private Boolean asIssuer;
+    private String voucherCode;
 }
