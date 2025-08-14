@@ -215,6 +215,7 @@ public class GimacTransactionService {
                 .build();
     }
 
+    @Transactional
     public GimacKycResponse getKyc(GimacRequest kyc) {
         log.info("gimac getKyc {}", kyc.getWalletDestination());
 
