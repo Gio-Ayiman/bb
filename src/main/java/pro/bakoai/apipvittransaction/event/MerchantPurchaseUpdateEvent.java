@@ -10,11 +10,13 @@ public class MerchantPurchaseUpdateEvent extends ApplicationEvent {
     private final Transaction transaction;
     private final String issuerTransactionReference;
     private final String voucherCode;
+    private final int statusDelaySeconds;
 
-    public MerchantPurchaseUpdateEvent(Object source, Transaction transaction, String issuerTransactionReference, String voucherCode) {
+    public MerchantPurchaseUpdateEvent(Object source, Transaction transaction, String issuerTransactionReference, String voucherCode, int statusDelaySeconds) {
         super(source);
         this.transaction = transaction;
         this.issuerTransactionReference = issuerTransactionReference;
         this.voucherCode = voucherCode;
+        this.statusDelaySeconds = statusDelaySeconds;
     }
 }

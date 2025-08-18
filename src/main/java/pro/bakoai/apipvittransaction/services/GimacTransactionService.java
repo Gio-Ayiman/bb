@@ -17,6 +17,7 @@ import pro.bakoai.apipvittransaction.entities.Transaction;
 import pro.bakoai.apipvittransaction.entities.dtos.GimacRequestUpdate;
 import pro.bakoai.apipvittransaction.entities.request.MerchantPurchaseUpdateRequest;
 import pro.bakoai.apipvittransaction.entities.request.v2.*;
+import pro.bakoai.apipvittransaction.enums.GimacKey;
 import pro.bakoai.apipvittransaction.enums.TransactionStatus;
 import pro.bakoai.apipvittransaction.event.MerchantPurchaseUpdateEvent;
 import pro.bakoai.apipvittransaction.event.SendCallbackEvent;
@@ -24,6 +25,7 @@ import pro.bakoai.apipvittransaction.http.config.ApplicationProperties;
 import pro.bakoai.apipvittransaction.http.services.v2.GimacService;
 import pro.bakoai.apipvittransaction.mappers.v2.GimacTransactionMapper;
 import pro.bakoai.apipvittransaction.repositories.AccountOperationRepository;
+import pro.bakoai.apipvittransaction.repositories.GimacConfigRepository;
 import pro.bakoai.apipvittransaction.repositories.OperatorRepository;
 import pro.bakoai.apipvittransaction.repositories.TransactionRepository;
 
@@ -43,6 +45,7 @@ public class GimacTransactionService {
     private final GimacTransactionMapper gimacTransactionMapper;
     private final ApplicationProperties applicationProperties;
     private final GimacService gimacService;
+    private final GimacConfigRepository gimacConfigRepository;
 
     @PersistenceContext
     private EntityManager entityManager;
@@ -67,11 +70,13 @@ public class GimacTransactionService {
             throw new GimacException("SUSPECTED_TRANSACTION", "This transaction is suspected :" + transaction.get().getPurchaseReference());
         }
 
+        int delay = gimacConfigRepository.findByKey(GimacKey.STATUS_DELAY_SECONDS.name()).isEmpty() ? 10 : Integer.parseInt(gimacConfigRepository.findByKey(GimacKey.STATUS_DELAY_SECONDS.name()).get().getValue());
         eventPublisher.publishEvent(new MerchantPurchaseUpdateEvent(
                 this,
                 transaction.get(),
                 merchantPurchaseRequest.getIssuerTransactionReference(),
-                merchantPurchaseRequest.getVoucherCode()
+                merchantPurchaseRequest.getVoucherCode(),
+                delay
             )
         );
 
@@ -163,12 +168,14 @@ public class GimacTransactionService {
             transaction.setPurchaseReference(Helper.generateMillisecondRef(Const.REF_CODE));
             transaction.setVoucherReference(request.getVoucherCode());
             transactionRepository.save(transaction);
+            int delay = gimacConfigRepository.findByKey(GimacKey.STATUS_DELAY_SECONDS.name()).isEmpty() ? 10 : Integer.parseInt(gimacConfigRepository.findByKey(GimacKey.STATUS_DELAY_SECONDS.name()).get().getValue());
 
             eventPublisher.publishEvent(new MerchantPurchaseUpdateEvent(
                             this,
                             transaction,
                             request.getIssuerTransactionReference(),
-                            request.getVoucherCode()
+                            request.getVoucherCode(),
+                            delay
                     )
             );
 

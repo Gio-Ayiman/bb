@@ -24,6 +24,6 @@ public class MerchantPurchaseUpdateListener {
                     event.getIssuerTransactionReference(),
                     event.getVoucherCode()
             );
-        }, 15, TimeUnit.SECONDS);
+        }, event.getStatusDelaySeconds(), TimeUnit.SECONDS);
     }
 }
