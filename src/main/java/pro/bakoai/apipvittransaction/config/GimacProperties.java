@@ -19,4 +19,5 @@ public class GimacProperties {
     private String merchantName;
     private String callbackUrl;
     private String bakoaiWalletTarget;
+    private int transactionExpirationDate;
 }

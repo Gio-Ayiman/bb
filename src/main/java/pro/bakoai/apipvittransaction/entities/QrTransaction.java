@@ -6,6 +6,8 @@ import org.hibernate.annotations.CreationTimestamp;
 import pro.bakoai.apipvittransaction.enums.TransactionOperation;
 
 import javax.print.attribute.standard.MediaSize;
+import java.sql.Timestamp;
+import java.time.Instant;
 import java.time.LocalDateTime;
 
 @Getter
@@ -41,6 +43,7 @@ public class QrTransaction {
     private String reference;
 
     @Column(name = "OPERATION")
+    @Enumerated(EnumType.STRING)
     private TransactionOperation operation;
 
     @Column(name = "TERMINAL_ID")
@@ -48,4 +51,7 @@ public class QrTransaction {
 
     @Column(name = "IS_DYNAMIC")
     private boolean dynamic;
+
+    @Column(name = "EXPIRATION_DATE")
+    private Timestamp expirationDate;
 }

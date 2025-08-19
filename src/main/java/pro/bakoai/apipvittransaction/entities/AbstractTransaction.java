@@ -183,4 +183,12 @@ public abstract class AbstractTransaction {
     @Column(name = "API_SOURCE")
     @Enumerated(EnumType.STRING)
     protected ApiSource apiSource;
+
+
+    @Column(name = "INTENT")
+    protected String intent;
+
+    @Column(name = "TERMINAL_ID")
+    protected String terminalId;
+
 }

@@ -10,4 +10,5 @@ import java.util.Optional;
 @Repository
 public interface QrTransactionRepository extends JpaRepository<QrTransaction, Long> {
     Optional<QrTransaction> findByAccountOperation_CodeAndDynamicFalse(String accountOperationCode);
+    Optional<QrTransaction> findByOperatorTransactionId(String operatorTransactionId);
 }

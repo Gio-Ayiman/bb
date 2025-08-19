@@ -13,6 +13,7 @@ import pro.bakoai.apipvittransaction.core.utils.Const;
 import pro.bakoai.apipvittransaction.core.utils.Helper;
 import pro.bakoai.apipvittransaction.entities.AccountOperation;
 import pro.bakoai.apipvittransaction.entities.Operator;
+import pro.bakoai.apipvittransaction.entities.QrTransaction;
 import pro.bakoai.apipvittransaction.entities.Transaction;
 import pro.bakoai.apipvittransaction.entities.dtos.GimacRequestUpdate;
 import pro.bakoai.apipvittransaction.entities.request.MerchantPurchaseUpdateRequest;
@@ -24,10 +25,7 @@ import pro.bakoai.apipvittransaction.event.SendCallbackEvent;
 import pro.bakoai.apipvittransaction.http.config.ApplicationProperties;
 import pro.bakoai.apipvittransaction.http.services.v2.GimacService;
 import pro.bakoai.apipvittransaction.mappers.v2.GimacTransactionMapper;
-import pro.bakoai.apipvittransaction.repositories.AccountOperationRepository;
-import pro.bakoai.apipvittransaction.repositories.GimacConfigRepository;
-import pro.bakoai.apipvittransaction.repositories.OperatorRepository;
-import pro.bakoai.apipvittransaction.repositories.TransactionRepository;
+import pro.bakoai.apipvittransaction.repositories.*;
 
 import java.util.HashMap;
 import java.util.List;
@@ -46,6 +44,7 @@ public class GimacTransactionService {
     private final ApplicationProperties applicationProperties;
     private final GimacService gimacService;
     private final GimacConfigRepository gimacConfigRepository;
+    private final QrTransactionRepository qrTransactionRepository;
 
     @PersistenceContext
     private EntityManager entityManager;
@@ -56,7 +55,7 @@ public class GimacTransactionService {
 
     @Transactional
     public GimacResponseCallback handleMerchantPurchase(GimacRequest merchantPurchaseRequest) {
-        if (merchantPurchaseRequest.getPurchaseReference() == null) {
+        if (merchantPurchaseRequest.getPurchaseReference() == null || merchantPurchaseRequest.getPurchaseReference().startsWith("PAYQR")) {
             return initiateInputGimacTransaction(merchantPurchaseRequest);
         }
 
@@ -72,12 +71,13 @@ public class GimacTransactionService {
 
         int delay = gimacConfigRepository.findByKey(GimacKey.STATUS_DELAY_SECONDS.name()).isEmpty() ? 10 : Integer.parseInt(gimacConfigRepository.findByKey(GimacKey.STATUS_DELAY_SECONDS.name()).get().getValue());
         eventPublisher.publishEvent(new MerchantPurchaseUpdateEvent(
-                this,
-                transaction.get(),
-                merchantPurchaseRequest.getIssuerTransactionReference(),
-                merchantPurchaseRequest.getVoucherCode(),
-                delay
-            )
+                        this,
+                        transaction.get(),
+                        merchantPurchaseRequest.getIssuerTransactionReference(),
+                        transaction.get().getVoucherReference(),
+                        transaction.get().getPurchaseReference(),
+                        delay
+                )
         );
 
         return GimacResponseCallback.builder()
@@ -87,12 +87,13 @@ public class GimacTransactionService {
     }
 
     @Transactional
-    public void updateMerchantPurchase(Transaction transaction, String issuerTransactionReference, String voucherCode) {
+    public void updateMerchantPurchase(Transaction transaction, String issuerTransactionReference, String purchaseReference, String voucherCode) {
         log.info("Updating merchant purchase transaction reference {}", issuerTransactionReference);
 
         GimacStatusRequest statusRequest = GimacStatusRequest.builder()
                 .asAcquirer(true)
-                .voucherCode(voucherCode)
+                .reference(purchaseReference)
+                .intent("merchant_purchase")
                 .build();
 
         List<GimacStatusResponse> transactionState = gimacService.getStatus(statusRequest);
@@ -115,6 +116,7 @@ public class GimacTransactionService {
             transaction.setRealOperatorTransactionId(issuerTransactionReference);
             transaction.setResponseCode(applicationProperties.getTransactionFailedCode());
             transaction.setVoucherReference(voucherCode);
+            transaction.setIntent("merchant_purchase");
             transactionRepository.save(transaction);
 
             req.setState("REJECTED");
@@ -127,6 +129,7 @@ public class GimacTransactionService {
         transaction.setRealOperatorTransactionId(issuerTransactionReference);
         transaction.setResponseCode(applicationProperties.getTransactionSuccessCode());
         transaction.setVoucherReference(voucherCode);
+        transaction.setIntent("merchant_purchase");
         transactionRepository.save(transaction);
         eventPublisher.publishEvent(new SendCallbackEvent(this, transaction.getOperatorTransactionId()));
 
@@ -159,22 +162,46 @@ public class GimacTransactionService {
             }
 
             // TODO : verifier l'unicite d'issuerTransactionRef
+            Optional<QrTransaction> qrTransaction;
+            boolean qrIsDynamic = false;
 
-            Transaction transaction = gimacTransactionMapper.toTransactionEvent(request, accountOperation.get(), pro.bakoai.apipvittransaction.enums.Operator.valueOf(operator.get().getCode()));
+            if (request.getPurchaseReference() != null) {
+                qrTransaction = qrTransactionRepository.findByOperatorTransactionId(request.getPurchaseReference());
+                if (qrTransaction.isPresent()) qrIsDynamic = true;
+            } else {
+                qrTransaction = qrTransactionRepository.findByAccountOperation_CodeAndDynamicFalse(request.getWalletDestination());
+            }
+
+            if (qrTransaction.isEmpty()) {
+                log.error("QR transaction not found");
+                log.error("Transaction suspected");
+                throw new GimacException("SUSPECTED_TRANSACTION", "This transaction is suspected");
+            }
+
+            Transaction transaction = gimacTransactionMapper.toTransactionEvent(
+                    request,
+                    accountOperation.get(),
+                    pro.bakoai.apipvittransaction.enums.Operator.valueOf(operator.get().getCode())
+            );
+
             String reference = Helper.generateOperatorReference(entityManager, transaction);
-            transaction.setTransactionId(request.getIssuerTransactionReference());
+            transaction.setTransactionId(qrIsDynamic ? qrTransaction.get().getReference() : request.getIssuerTransactionReference());
             transaction.setRealOperatorTransactionId(request.getIssuerTransactionReference());
-            transaction.setOperatorTransactionId(reference);
+            transaction.setOperatorTransactionId(qrIsDynamic ? qrTransaction.get().getOperatorTransactionId() : reference);
             transaction.setPurchaseReference(Helper.generateMillisecondRef(Const.REF_CODE));
             transaction.setVoucherReference(request.getVoucherCode());
+            transaction.setIntent("merchant_purchase");
             transactionRepository.save(transaction);
-            int delay = gimacConfigRepository.findByKey(GimacKey.STATUS_DELAY_SECONDS.name()).isEmpty() ? 10 : Integer.parseInt(gimacConfigRepository.findByKey(GimacKey.STATUS_DELAY_SECONDS.name()).get().getValue());
+
+            int delay = gimacConfigRepository.findByKey(GimacKey.STATUS_DELAY_SECONDS.name()).isEmpty() ? 10
+                    : Integer.parseInt(gimacConfigRepository.findByKey(GimacKey.STATUS_DELAY_SECONDS.name()).get().getValue());
 
             eventPublisher.publishEvent(new MerchantPurchaseUpdateEvent(
                             this,
                             transaction,
-                            request.getIssuerTransactionReference(),
-                            request.getVoucherCode(),
+                            transaction.getRealOperatorTransactionId(),
+                            transaction.getVoucherReference(),
+                            transaction.getPurchaseReference(),
                             delay
                     )
             );
@@ -186,17 +213,17 @@ public class GimacTransactionService {
         }
 
         log.error("Transaction suspected");
-        throw new GimacException("SUSPECTED_TRANSACTION", "This transaction is suspected :" + request.getPurchaseReference());
+        throw new GimacException("SUSPECTED_TRANSACTION", "This transaction is suspected");
     }
 
     public GimacResponseCallback updatePayment(GimacRequestUpdate updateRequest) {
-        log.info("gimac updatePayment {}", updateRequest.getVoucherCode());
+        log.info("gimac updatePayment {}", updateRequest.getPurchaseReference());
 
-        Optional<Transaction> transaction = transactionRepository.findByVoucherReference(updateRequest.getVoucherCode());
+        Optional<Transaction> transaction = transactionRepository.findByPurchaseReference(updateRequest.getPurchaseReference());
 
         if (transaction.isEmpty()) {
-            log.error("Transaction not found {}", updateRequest.getVoucherCode());
-            throw new GimacException("TRANSACTION_NOT_FOUND", "This transaction is not found :" + updateRequest.getVoucherCode());
+            log.error("Transaction not found {}", updateRequest.getPurchaseReference());
+            throw new GimacException("TRANSACTION_NOT_FOUND", "This transaction is not found :" + updateRequest.getPurchaseReference());
         }
 
 

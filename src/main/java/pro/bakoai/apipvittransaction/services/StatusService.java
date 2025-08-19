@@ -223,7 +223,7 @@ public class StatusService {
         if (transaction.getOperation().equals(TransactionOperation.PAYMENT) || transaction.getOperation().equals(TransactionOperation.PHYSICAL_PAYMENT)) {
             builder.asAcquirer(true);
             builder.asIssuer(null);
-            builder.reference(transaction.getVoucherReference());
+            builder.reference(transaction.getPurchaseReference());
         }
 
         if (transaction.getOperation().equals(TransactionOperation.GIVE_CHANGE)) {
