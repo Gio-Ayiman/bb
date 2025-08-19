@@ -223,10 +223,10 @@ public class StatusService {
         GimacStatusRequest.GimacStatusRequestBuilder builder = GimacStatusRequest.builder();
 
         if (transaction.getOperation().equals(TransactionOperation.PAYMENT) || transaction.getOperation().equals(TransactionOperation.PHYSICAL_PAYMENT)) {
-            builder.asAcquirer(true);
-            builder.asIssuer(null);
+            builder.asAcquirer(transaction.getIntent().equals("request_to_pay") ? null : true);
+            builder.asIssuer(transaction.getIntent().equals("request_to_pay") ? true : null);
+            builder.reference(transaction.getIntent().equals("request_to_pay") ? transaction.getOperatorTransactionId() : transaction.getPurchaseReference());
             builder.intent(transaction.getIntent());
-            builder.reference(transaction.getPurchaseReference());
         }
 
         if (transaction.getOperation().equals(TransactionOperation.GIVE_CHANGE)) {
