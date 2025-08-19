@@ -148,6 +148,8 @@ public class StatusService {
     }
 
     public TransactionStatus getStatus(AbstractTransaction transaction) {
+        if (transaction.getApiSource() != null && transaction.getApiSource().equals(ApiSource.GIMAC)) return gimacCheckStatus(transaction).getStatus();
+
         switch (transaction.getOperator()) {
             case AIRTEL_MONEY -> {
                 return airtelService.getAirtelStatus(transaction.getOperatorTransactionId(), transaction.getCountry(), transaction.getCurrency(), transaction.getOperation(), "B2C").getStatus();
