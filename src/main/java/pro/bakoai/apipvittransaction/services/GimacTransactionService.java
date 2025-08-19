@@ -87,7 +87,7 @@ public class GimacTransactionService {
     }
 
     @Transactional
-    public void updateMerchantPurchase(Transaction transaction, String issuerTransactionReference, String purchaseReference, String voucherCode) {
+    public void updateMerchantPurchase(Transaction transaction, String issuerTransactionReference, String voucherCode, String purchaseReference) {
         log.info("Updating merchant purchase transaction reference {}", issuerTransactionReference);
 
         GimacStatusRequest statusRequest = GimacStatusRequest.builder()

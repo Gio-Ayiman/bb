@@ -279,6 +279,7 @@ public class TransactionServiceV2 {
         }
 
         saved.setStatus(status);
+        log.info("voucher code {}", response.getVoucherCode());
         saved.setVoucherReference(response.getVoucherCode());
         transactionRepository.save(saved);
 
