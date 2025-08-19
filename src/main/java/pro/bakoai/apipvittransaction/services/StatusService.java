@@ -223,12 +223,14 @@ public class StatusService {
         if (transaction.getOperation().equals(TransactionOperation.PAYMENT) || transaction.getOperation().equals(TransactionOperation.PHYSICAL_PAYMENT)) {
             builder.asAcquirer(true);
             builder.asIssuer(null);
+            builder.intent(transaction.getIntent());
             builder.reference(transaction.getPurchaseReference());
         }
 
         if (transaction.getOperation().equals(TransactionOperation.GIVE_CHANGE)) {
             builder.asIssuer(true);
             builder.asAcquirer(false);
+            builder.intent(transaction.getIntent());
             builder.reference(transaction.getOperatorTransactionId());
         }
 
