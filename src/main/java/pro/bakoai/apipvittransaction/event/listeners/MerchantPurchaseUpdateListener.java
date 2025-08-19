@@ -22,7 +22,8 @@ public class MerchantPurchaseUpdateListener {
             gimacTransactionService.updateMerchantPurchase(
                     event.getTransaction(),
                     event.getIssuerTransactionReference(),
-                    event.getVoucherCode()
+                    event.getVoucherCode(),
+                    event.getPurchaseReference()
             );
         }, event.getStatusDelaySeconds(), TimeUnit.SECONDS);
     }

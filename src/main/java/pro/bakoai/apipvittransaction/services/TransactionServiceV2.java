@@ -239,11 +239,6 @@ public class TransactionServiceV2 {
     }
 
     public Object processGimacTransaction(Transaction transaction, String participantCode, String identifierType) {
-        String purchaseRef = Helper.generateMillisecondRef(Const.REF_CODE);
-        transaction.setPurchaseReference(purchaseRef);
-        Transaction saved = transactionRepository.save(transaction);
-        int code = 200;
-
         String account  = gimacConfigRepository.findByKey(GimacKey.ACCOUNT.name())
                 .orElseThrow( () -> {
                     log.error("Gimac key {} not found", GimacKey.ACCOUNT.name());
@@ -264,6 +259,12 @@ public class TransactionServiceV2 {
                         }).getValue() :
                 account;
 
+        String purchaseRef = Helper.generateMillisecondRef(Const.REF_CODE);
+        transaction.setPurchaseReference(purchaseRef);
+        String intent = transaction.getOperation().equals(TransactionOperation.GIVE_CHANGE) ? getGimacIntent(identifierType, sourceMode) : "request_to_pay";
+        transaction.setIntent(intent);
+        Transaction saved = transactionRepository.save(transaction);
+        int code = 200;
 
         GimacTransactionRequest request = transactionMapper.toGimacRequest(saved, participantCode, identifierType, purchaseRef, sourceMode, source, account);
 
@@ -305,6 +306,15 @@ public class TransactionServiceV2 {
             if (sourceMode.equals(GimacKey.ACCOUNT.name()) && identifierType.equals("WALLET")) uri = "/transfer/account-to-wallet";
         }
         return uri;
+    }
+
+    private static String getGimacIntent(String identifierType, String sourceMode) {
+        if (sourceMode.equals(GimacKey.WALLET.name()) && identifierType.equals("WALLET")) return "mobile_transfer";
+        if (sourceMode.equals(GimacKey.WALLET.name()) && identifierType.equals("ACCOUNT")) return "wallet_to_account";
+        if (sourceMode.equals(GimacKey.ACCOUNT.name()) && identifierType.equals("ACCOUNT")) return "account_transfer";
+        if (sourceMode.equals(GimacKey.ACCOUNT.name()) && identifierType.equals("WALLET")) return "account_to_wallet";
+
+        return null;
     }
 
     private static String getMessage(Transaction transaction, TransactionStatus status) {
