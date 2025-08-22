@@ -217,13 +217,15 @@ public class GimacTransactionService {
     }
 
     public GimacResponseCallback updatePayment(GimacRequestUpdate updateRequest) {
-        log.info("gimac updatePayment {}", updateRequest.getPurchaseReference());
+        log.info("gimac updatePayment {}", updateRequest.getVoucherCode());
 
-        Optional<Transaction> transaction = transactionRepository.findByPurchaseReference(updateRequest.getPurchaseReference());
+        Optional<Transaction> transaction =
+                updateRequest.getIntent().equals("merchant_purchase") ?
+                          transactionRepository.findByPurchaseReference(updateRequest.getPurchaseReference()) : transactionRepository.findByVoucherReference(updateRequest.getVoucherCode());
 
         if (transaction.isEmpty()) {
-            log.error("Transaction not found {}", updateRequest.getPurchaseReference());
-            throw new GimacException("TRANSACTION_NOT_FOUND", "This transaction is not found :" + updateRequest.getPurchaseReference());
+            log.error("Transaction not found {}", updateRequest.getVoucherCode());
+            throw new GimacException("TRANSACTION_NOT_FOUND", "This transaction is not found {}" + updateRequest.getVoucherCode());
         }
 
 
