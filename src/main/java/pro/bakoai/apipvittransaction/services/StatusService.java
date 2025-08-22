@@ -241,7 +241,7 @@ public class StatusService {
 
         return statusMapper.toTransactionStatusDto(
                 transaction.getOperatorTransactionId(),
-                Helper.fromGimacUpdateStatus(response.getStatus()),
+                TransactionStatus.valueOf(response.getStatus()),
                 response.getUpdateMessage(),
                 response.getVoucherCode(),
                 transaction.getOperation().equals(TransactionOperation.GIVE_CHANGE) ? response.getAcquirerReference() : response.getIssuerReference());
