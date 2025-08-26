@@ -53,6 +53,7 @@ public class GimacTransactionService {
     @Value("${gimac.bakoai-participant-code}")
     private String gimacParticipantCode;
 
+
     @Transactional
     public GimacResponseCallback handleMerchantPurchase(GimacRequest merchantPurchaseRequest) {
         if (merchantPurchaseRequest.getPurchaseReference() == null || merchantPurchaseRequest.getPurchaseReference().startsWith("PAYQR")) {
@@ -66,8 +67,13 @@ public class GimacTransactionService {
         }
 
         if (!TransactionStatus.PENDING.equals(transaction.get().getStatus()) || !merchantPurchaseRequest.getState().equals("PENDING")) {
-            throw new GimacException("SUSPECTED_TRANSACTION", "This transaction is suspected :" + transaction.get().getPurchaseReference());
+            throw new GimacException("SUSPECTED_TRANSACTION", "This transaction is suspected : " + transaction.get().getPurchaseReference());
         }
+
+        boolean gimacMerchantPurchaseSyncActive = gimacConfigRepository.findByKey(GimacKey.MERCHANT_PURCHASE_SYNC_ACTIVE.name()).isEmpty() ||
+                Boolean.parseBoolean(gimacConfigRepository.findByKey(GimacKey.MERCHANT_PURCHASE_SYNC_ACTIVE.name()).get().getValue());
+
+        if (gimacMerchantPurchaseSyncActive) return handleSyncMerchantPurchase(transaction.get(), merchantPurchaseRequest.getIssuerTransactionReference(), merchantPurchaseRequest.getVoucherCode());
 
         int delay = gimacConfigRepository.findByKey(GimacKey.STATUS_DELAY_SECONDS.name()).isEmpty() ? 10 : Integer.parseInt(gimacConfigRepository.findByKey(GimacKey.STATUS_DELAY_SECONDS.name()).get().getValue());
         eventPublisher.publishEvent(new MerchantPurchaseUpdateEvent(
@@ -85,6 +91,17 @@ public class GimacTransactionService {
                 .acquirerTransactionRef(transaction.get().getPurchaseReference())
                 .build();
     }
+
+    private GimacResponseCallback handleSyncMerchantPurchase(Transaction transaction, String issuerTransactionReference, String voucherCode) {
+        log.info("Sync merchant purchase request : {}", transaction.getPurchaseReference());
+        handleSuccessMerchantPurchase(transaction, issuerTransactionReference, voucherCode);
+
+        return GimacResponseCallback.builder()
+                .state("ACCEPTED")
+                .acquirerTransactionRef(transaction.getPurchaseReference())
+                .build();
+    }
+
 
     @Transactional
     public void updateMerchantPurchase(Transaction transaction, String issuerTransactionReference, String voucherCode, String purchaseReference) {
@@ -125,14 +142,7 @@ public class GimacTransactionService {
             eventPublisher.publishEvent(new SendCallbackEvent(this, transaction.getOperatorTransactionId()));
         }
 
-        transaction.setStatus(TransactionStatus.SUCCESS);
-        transaction.setRealOperatorTransactionId(issuerTransactionReference);
-        transaction.setResponseCode(applicationProperties.getTransactionSuccessCode());
-        transaction.setVoucherReference(voucherCode);
-        transaction.setIntent("merchant_purchase");
-        transactionRepository.save(transaction);
-        eventPublisher.publishEvent(new SendCallbackEvent(this, transaction.getOperatorTransactionId()));
-
+        handleSyncMerchantPurchase(transaction, issuerTransactionReference, voucherCode);
         req.setState("ACCEPTED");
         gimacService.update(req);
     }
@@ -146,12 +156,12 @@ public class GimacTransactionService {
 
             if (accountOperation.isEmpty()) {
                 log.error("Account operation not found {}", request.getWalletDestination());
-                throw new GimacException("WALLET_NOT_FOUND", "This wallet is not found :" + request.getWalletDestination());
+                throw new GimacException("WALLET_NOT_FOUND", "This wallet is not found : " + request.getWalletDestination());
             }
 
             if (!accountOperation.get().getIsActive()) {
                 log.error("Account operation is not active");
-                throw new GimacException("WALLET_NOT_ACTIVE", "This wallet is not active :" + request.getWalletDestination());
+                throw new GimacException("WALLET_NOT_ACTIVE", "This wallet is not active : " + request.getWalletDestination());
             }
 
             Optional<Operator> operator = operatorRepository.findByParticipantCode(request.getFromMember());
@@ -217,11 +227,11 @@ public class GimacTransactionService {
     }
 
     public GimacResponseCallback updatePayment(GimacRequestUpdate updateRequest) {
-        log.info("gimac updatePayment {}", updateRequest.getVoucherCode());
+        log.info("gimac updatePayment {} {} {}", updateRequest.getVoucherCode(), updateRequest.getIssuerTransactionReference(), updateRequest.getAcquirerTransactionReference());
 
         Optional<Transaction> transaction =
                 updateRequest.getIntent().equals("merchant_purchase") ?
-                          transactionRepository.findByPurchaseReference(updateRequest.getPurchaseReference()) : transactionRepository.findByVoucherReference(updateRequest.getVoucherCode());
+                          transactionRepository.findByPurchaseReference(updateRequest.getPurchaseReference()) : transactionRepository.findByOperatorTransactionId(updateRequest.getIssuerTransactionReference());
 
         if (transaction.isEmpty()) {
             log.error("Transaction not found {}", updateRequest.getVoucherCode());
@@ -271,4 +281,15 @@ public class GimacTransactionService {
                 .state("ACCEPTED")
                 .build();
     }
+
+    private void handleSuccessMerchantPurchase(Transaction transaction, String issuerTransactionReference, String voucherCode) {
+        transaction.setStatus(TransactionStatus.SUCCESS);
+        transaction.setRealOperatorTransactionId(issuerTransactionReference);
+        transaction.setResponseCode(applicationProperties.getTransactionSuccessCode());
+        transaction.setVoucherReference(voucherCode);
+        transaction.setIntent("merchant_purchase");
+        transactionRepository.save(transaction);
+        eventPublisher.publishEvent(new SendCallbackEvent(this, transaction.getOperatorTransactionId()));
+    }
+
 }
