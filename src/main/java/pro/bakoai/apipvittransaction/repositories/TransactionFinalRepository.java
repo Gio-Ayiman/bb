@@ -48,4 +48,11 @@ public interface TransactionFinalRepository extends JpaRepository<TransactionFin
     Optional<TransactionFinal> findByPurchaseReference(String transactionId);
 
     List<TransactionFinal> findAllByTransactionDateBetweenAndApiSourceAndStatus(LocalDateTime start, LocalDateTime end, ApiSource apiSource, TransactionStatus status);
+
+
+    @Query("""
+    SELECT t FROM TransactionFinal t
+    WHERE t.status = :status AND t.transactionDate BETWEEN :from AND :to AND t.apiSource = :apiSource
+  """)
+    List<TransactionFinal> findAllByStatusAndDateBetween(TransactionStatus status, LocalDateTime from, LocalDateTime to, ApiSource apiSource);
 }
