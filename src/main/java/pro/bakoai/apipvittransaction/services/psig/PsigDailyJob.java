@@ -32,7 +32,7 @@ public class PsigDailyJob {
         }
     }
 
-    public void endOfDayJob() throws Exception {
+    public void endOfDayJob() {
         try {
             LocalDate today = LocalDate.now(ZoneOffset.UTC);
 
