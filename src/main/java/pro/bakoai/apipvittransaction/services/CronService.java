@@ -328,5 +328,7 @@ public class CronService {
     }
 
     public void reconcilePsigFile() {
+        log.info("reconcilePsigFile()");
+        psigDailyJob.endOfDayJob();
     }
 }
