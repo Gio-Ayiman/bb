@@ -6,12 +6,8 @@ import pro.bakoai.apipvittransaction.config.PsigProps;
 import pro.bakoai.apipvittransaction.entities.dtos.NotificationDto;
 import pro.bakoai.apipvittransaction.enums.NotificationChannel;
 
-import java.io.File;
-import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.ArrayList;
 import java.util.Collection;
-import java.util.List;
 
 @Service
 @RequiredArgsConstructor
@@ -23,7 +19,7 @@ public class PsigFormatReportService {
 
     NotificationDto.NotificationDtoBuilder builder = NotificationDto.builder();
 
-    builder.recipients(String.valueOf(props.getReport().getMailTo()));
+    builder.recipients(props.getReport().getMailTo());
     String subject = "%s Rapport PSIG | Fichiers:%s | Statut:%s | Anomalies:%d"
         .formatted(props.getReport().getMailSubjectPrefix(),
                    String.join(",", fileNames), globalStatus, anomaliesCount);
@@ -38,11 +34,11 @@ public class PsigFormatReportService {
       """.formatted(String.join(", ", fileNames), globalStatus, anomaliesCount);
 
     builder.message(body);
-    List<File> attachments = new ArrayList<>();
+    /*List<File> attachments = new ArrayList<>();
     if (csv1 != null && Files.exists(csv1)) attachments.add(csv1.toFile());
     if (csv2 != null && Files.exists(csv2)) attachments.add(csv2.toFile());
 
-    if (!attachments.isEmpty()) builder.attachments(attachments);
+    if (!attachments.isEmpty()) builder.attachments(attachments);*/
     builder.channel(NotificationChannel.EMAIL.getValue());
     return builder.build();
   }
@@ -60,7 +56,7 @@ public class PsigFormatReportService {
     return NotificationDto.builder()
             .channel(NotificationChannel.WHATSAPP.getValue())
             .message(waMsg)
-            .recipients(String.valueOf(props.getReport().getWhatsappRecipients()))
+            .recipients(props.getReport().getWhatsappRecipients())
             .build();
   }
 }

@@ -39,10 +39,10 @@ public class PsigProps {
     @Data
     public static class Report {
         private String mailFrom;
-        private List<String> mailTo = new ArrayList<>();
+        private String mailTo;
         private String mailSubjectPrefix = "[PSIG]";
         private boolean whatsappEnabled = false;
-        private List<String> whatsappRecipients = new ArrayList<>();
+        private String whatsappRecipients;
         private String successLabel = "SUCCESS";
         private String failLabel = "ECHEC";
     }
