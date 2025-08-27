@@ -10,7 +10,6 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
-import org.springframework.web.bind.annotation.RequestParam;
 import pro.bakoai.apipvittransaction.core.exceptions.UnprocessableOperationException;
 import pro.bakoai.apipvittransaction.core.exceptions.enums.ErrorEnum;
 import pro.bakoai.apipvittransaction.core.utils.Helper;
@@ -25,6 +24,7 @@ import pro.bakoai.apipvittransaction.repositories.TransactionFinalRepository;
 import pro.bakoai.apipvittransaction.repositories.TransactionRepository;
 import pro.bakoai.apipvittransaction.repositories.TransactionTestRepository;
 import pro.bakoai.apipvittransaction.services.fees.CommissionProcessor;
+import pro.bakoai.apipvittransaction.services.psig.PsigDailyJob;
 
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
@@ -47,6 +47,7 @@ public class CronService {
     private final List<CommissionProcessor> commissionProcessors;
     private final ApplicationEventPublisher eventPublisher;
     private final TransactionHistoryService transactionHistoryService;
+    private final PsigDailyJob psigDailyJob;
 
     @PersistenceContext
     private EntityManager em;
@@ -319,5 +320,13 @@ public class CronService {
 
     public void sendFinalInactiveMerchants(int inactivityDays, int fromDaysBeforeDeactivation, int toDaysBeforeDeactivation) {
         eventPublisher.publishEvent(new FinalAlertInactiveMerchantsEvent(this, inactivityDays, fromDaysBeforeDeactivation, toDaysBeforeDeactivation));
+    }
+
+    public void downloadPsigFile() {
+        log.info("downloadPsigFile()");
+        psigDailyJob.hourlyJob();
+    }
+
+    public void reconcilePsigFile() {
     }
 }
