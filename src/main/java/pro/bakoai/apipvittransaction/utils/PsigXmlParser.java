@@ -16,6 +16,7 @@ import java.nio.file.Path;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -98,10 +99,10 @@ public class PsigXmlParser {
           case "MerchantCountryCode" -> b.merchantCountryCode(readText(r));
           case "MerchantCategoryCode" -> b.merchantCategoryCode(readText(r));
           case "TerminalID" -> b.terminalId(readText(r));
-          case "PurchaseDate" -> b.purchaseDate(String.valueOf(LocalDate.parse(readText(r))));
-          case "TimeOfPurchase" -> b.timeOfPurchase(String.valueOf(LocalTime.parse(readText(r))));
+          case "PurchaseDate" -> b.purchaseDate(parseDate(readText(r)).toString());
+          case "TimeOfPurchase" -> b.timeOfPurchase(parseTime(readText(r)).toString());
           case "RetrievalReferenceNumber" -> b.retrievalReferenceNumber(readText(r));
-          case "AuthorizedAmount" -> b.authorizedAmount(new BigDecimal(readText(r)));
+          case "AuthorizedAmount" -> b.authorizedAmount(parseAmount(readText(r)));
           case "AuthorizationCurrencyCode" -> b.authorizationCurrencyCode(readText(r));
           case "AuthorizationResponseCode" -> b.authorizationResponseCode(readText(r));
           case "DestinationAmount" -> b.destinationAmount(new BigDecimal(readText(r)));
@@ -124,7 +125,62 @@ public class PsigXmlParser {
   }
 
   private String readText(XMLEventReader r) throws Exception {
-    return r.nextEvent().asCharacters().getData().trim();
+    StringBuilder sb = new StringBuilder();
+    while (r.hasNext()) {
+      XMLEvent e = r.nextEvent();
+      if (e.isCharacters()) {
+        sb.append(e.asCharacters().getData());
+      } else if (e.isEndElement()) {
+        // on a atteint la fin de l'élément dont on lit le texte
+        break;
+      } else if (e.isStartElement()) {
+        // si jamais le contenu n'est pas purement textuel, on saute le sous-élément
+        skipElement(r);
+      }
+    }
+    return sb.toString().trim();
+  }
+
+  private void skipElement(XMLEventReader r) throws Exception {
+    int depth = 1;
+    while (depth > 0 && r.hasNext()) {
+      XMLEvent e = r.nextEvent();
+      if (e.isStartElement()) depth++;
+      else if (e.isEndElement()) depth--;
+    }
   }
   private void skipIfNeeded(XMLEventReader r, String tag) { /* no-op */ }
+
+
+  private LocalDate parseDate(String s) {
+    if (s == null || s.isBlank()) return null;
+    // essaie ISO d'abord, sinon ddMMyy / ddMMyyyy
+    DateTimeFormatter[] fmts = {
+            DateTimeFormatter.ISO_LOCAL_DATE,
+            DateTimeFormatter.ofPattern("ddMMyyyy"),
+            DateTimeFormatter.ofPattern("ddMMyy")
+    };
+    for (var f : fmts) {
+      try { return LocalDate.parse(s.trim(), f); } catch (Exception ignore) {}
+    }
+    throw new IllegalArgumentException("Bad date: " + s);
+  }
+
+  private LocalTime parseTime(String s) {
+    if (s == null || s.isBlank()) return null;
+    DateTimeFormatter[] fmts = {
+            DateTimeFormatter.ISO_LOCAL_TIME,                        // HH:mm:ss
+            DateTimeFormatter.ofPattern("HHmmss"),                   // HHmmss
+            DateTimeFormatter.ofPattern("HHmm")                      // HHmm
+    };
+    for (var f : fmts) {
+      try { return LocalTime.parse(s.trim(), f); } catch (Exception ignore) {}
+    }
+    throw new IllegalArgumentException("Bad time: " + s);
+  }
+
+  private BigDecimal parseAmount(String s) {
+    if (s == null || s.isBlank()) return null;
+    return new BigDecimal(s.trim());
+  }
 }
