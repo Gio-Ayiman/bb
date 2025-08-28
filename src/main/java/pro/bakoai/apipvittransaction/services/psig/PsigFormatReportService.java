@@ -26,11 +26,10 @@ public class PsigFormatReportService {
     builder.title(subject);
 
     String body = """
-      Fichiers PSIG traités : %s
-      Statut global du traitement : %s
-      Nombre de transactions problématiques : %d
+      Fichiers PSIG traités : <strong>%s</strong> <br/>
+      Statut global du traitement : <strong>%s</strong> <br/>
+      Nombre de transactions problématiques : <strong>%d</strong> <br/>
       
-      Les deux CSV d'écarts sont joints à ce mail.
       """.formatted(String.join(", ", fileNames), globalStatus, anomaliesCount);
 
     builder.message(body);
@@ -54,6 +53,7 @@ public class PsigFormatReportService {
       """.formatted(String.join(", ", fileNames), status, anomaliesCount);
 
     return NotificationDto.builder()
+            .title("RAPPORT RECONCILIATION FICHIER PSIG")
             .channel(NotificationChannel.WHATSAPP.getValue())
             .message(waMsg)
             .recipients(props.getReport().getWhatsappRecipients())
