@@ -203,21 +203,33 @@ public class GimacTransactionService {
             transaction.setIntent("merchant_purchase");
             transactionRepository.save(transaction);
 
-            int delay = gimacConfigRepository.findByKey(GimacKey.STATUS_DELAY_SECONDS.name()).isEmpty() ? 10
-                    : Integer.parseInt(gimacConfigRepository.findByKey(GimacKey.STATUS_DELAY_SECONDS.name()).get().getValue());
+            boolean gimacMerchantPurchaseSyncActive = gimacConfigRepository.findByKey(GimacKey.MERCHANT_PURCHASE_SYNC_ACTIVE.name()).isEmpty() ||
+                    Boolean.parseBoolean(gimacConfigRepository.findByKey(GimacKey.MERCHANT_PURCHASE_SYNC_ACTIVE.name()).get().getValue());
 
-            eventPublisher.publishEvent(new MerchantPurchaseUpdateEvent(
-                            this,
-                            transaction,
-                            transaction.getRealOperatorTransactionId(),
-                            transaction.getVoucherReference(),
-                            transaction.getPurchaseReference(),
-                            delay
-                    )
-            );
+            if (!gimacMerchantPurchaseSyncActive) {
+                int delay = gimacConfigRepository.findByKey(GimacKey.STATUS_DELAY_SECONDS.name()).isEmpty() ? 10
+                        : Integer.parseInt(gimacConfigRepository.findByKey(GimacKey.STATUS_DELAY_SECONDS.name()).get().getValue());
+
+                eventPublisher.publishEvent(new MerchantPurchaseUpdateEvent(
+                                this,
+                                transaction,
+                                transaction.getRealOperatorTransactionId(),
+                                transaction.getVoucherReference(),
+                                transaction.getPurchaseReference(),
+                                delay
+                        )
+                );
+
+                return GimacResponseCallback.builder()
+                        .state("PENDING")
+                        .acquirerTransactionRef(transaction.getPurchaseReference())
+                        .build();
+            }
+
+            eventPublisher.publishEvent(new SendCallbackEvent(this, transaction.getOperatorTransactionId()));
 
             return GimacResponseCallback.builder()
-                    .state("PENDING")
+                    .state("ACCEPTED")
                     .acquirerTransactionRef(transaction.getPurchaseReference())
                     .build();
         }

@@ -76,7 +76,7 @@ public class GimacEmvQrBuilder {
         StringBuilder gimacPay = new StringBuilder();
         gimacPay.append("00").append(String.format("%02d", rid.length())).append(rid);
         gimacPay.append("01").append(String.format("%02d", purpose.length())).append(purpose);
-        gimacPay.append("02").append(String.format("%02d", callbackUrl.length())).append(callbackUrl);
+//        gimacPay.append("02").append(String.format("%02d", callbackUrl.length())).append(callbackUrl);
 
         String subTag05 = null;
 
