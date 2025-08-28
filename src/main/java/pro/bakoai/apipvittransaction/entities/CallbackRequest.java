@@ -1,5 +1,6 @@
 package pro.bakoai.apipvittransaction.entities;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import lombok.*;
 import pro.bakoai.apipvittransaction.enums.TransactionOperation;
 
@@ -9,6 +10,7 @@ import pro.bakoai.apipvittransaction.enums.TransactionOperation;
 @AllArgsConstructor
 @Builder
 @ToString
+@JsonInclude(JsonInclude.Include.NON_NULL)
 public class CallbackRequest {
     private String transactionId;
     private String merchantReferenceId;
@@ -24,4 +26,6 @@ public class CallbackRequest {
     private String url;
     private String callbackMediaType;
     private pro.bakoai.apipvittransaction.enums.Operator operator;
+    private String terminalId;
+    private String accountOperationCode;
 }
