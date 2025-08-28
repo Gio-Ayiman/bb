@@ -113,7 +113,8 @@ public class RepatriationService {
 
 
         if (!isAccountOk(repatriationAccount) || repatriationHasBeenDone(reference)) {
-            return;
+            log.error("Account isn't ok or repatriation has been done");
+            throw new UnprocessableOperationException(ErrorEnum.INTERNAL_SERVER_ERROR);
         }
 
         Double currentBalance = Helper.getCurrentAccountBalance(entityManager, accountOperation);
@@ -126,12 +127,12 @@ public class RepatriationService {
 
         if (!(currentBalance >= amount)) {
             log.error("Insufficient funds for repatriation request for repatriation with reference {}", reference);
-            return;
+            throw new UnprocessableOperationException(ErrorEnum.INTERNAL_SERVER_ERROR);
         }
 
         if (!canRepatriate(repatriationAccount, amount, accountOperation)) {
             log.error("Account operation can't repatriate amount");
-            return;
+            throw new UnprocessableOperationException(ErrorEnum.INTERNAL_SERVER_ERROR);
         }
 
         if (repatriationMode.equals(RepatriationMode.AUTO)) {
@@ -339,7 +340,7 @@ public class RepatriationService {
         else return "B2C";
     }
 
-    public boolean canRepatriate(RepatriationAccount repatriationAccount, Double transactionAmount, AccountOperation accountOperation) {
+    /*public boolean canRepatriate(RepatriationAccount repatriationAccount, Double transactionAmount, AccountOperation accountOperation) {
         LocalDateTime now = LocalDateTime.now();
 
         // Calculer le montant rapatrié aujourd'hui
@@ -384,7 +385,65 @@ public class RepatriationService {
         log.info("CanRepatriateThisMonth {}", canRepatriateThisMonth);
 
         return canRepatriateToday && canRepatriateThisWeek && canRepatriateThisMonth;
+    }*/
+
+    public boolean canRepatriate(RepatriationAccount repatriationAccount,
+                                 Double transactionAmount,
+                                 AccountOperation accountOperation) {
+
+        // Statuts à considérer
+        List<RepatriationStatus> statuses = List.of(
+                RepatriationStatus.WAITING,
+                RepatriationStatus.PENDING,
+                RepatriationStatus.SUCCESS,
+                RepatriationStatus.AMBIGUOUS
+        );
+
+        LocalDateTime now = LocalDateTime.now();
+
+        // Fenêtres temporelles avec borne supérieure EXCLUSIVE pour éviter le double comptage
+        LocalDateTime startOfDay   = now.toLocalDate().atStartOfDay();
+        LocalDateTime endOfDayExcl = startOfDay.plusDays(1);
+
+        // Semaine ISO: lundi 00:00 -> lundi suivant 00:00
+        LocalDateTime startOfWeek   = now.with(java.time.temporal.TemporalAdjusters.previousOrSame(java.time.DayOfWeek.MONDAY))
+                .toLocalDate().atStartOfDay();
+        LocalDateTime endOfWeekExcl = startOfWeek.plusWeeks(1);
+
+        LocalDateTime startOfMonth   = now.withDayOfMonth(1).toLocalDate().atStartOfDay();
+        LocalDateTime endOfMonthExcl = startOfMonth.plusMonths(1);
+
+        Long accountId = repatriationAccount.getId();
+
+        double totalDailyRepatriation = repatriationTransactionRepository
+                .sumAmountByAccountAndStatusesBetweenDates(accountId, statuses, startOfDay, endOfDayExcl);
+        log.info("Total daily repatriation {}", totalDailyRepatriation);
+
+        double totalWeeklyRepatriation = repatriationTransactionRepository
+                .sumAmountByAccountAndStatusesBetweenDates(accountId, statuses, startOfWeek, endOfWeekExcl);
+        log.info("Total weekly repatriation {}", totalWeeklyRepatriation);
+
+        double totalMonthlyRepatriation = repatriationTransactionRepository
+                .sumAmountByAccountAndStatusesBetweenDates(accountId, statuses, startOfMonth, endOfMonthExcl);
+        log.info("Total monthly repatriation {}", totalMonthlyRepatriation);
+
+        RepatriationAccountType accountType = repatriationAccount.getRepatriationAccountType();
+
+        boolean canRepatriateToday = (totalDailyRepatriation + transactionAmount) <= accountType.getMaxAmountPerDay()
+                && (totalDailyRepatriation + transactionAmount) <= accountOperation.getMaxAmountRepatriationPerDay();
+        log.info("CanRepatriateToday {}", canRepatriateToday);
+
+        boolean canRepatriateThisWeek = (totalWeeklyRepatriation + transactionAmount) <= accountType.getMaxAmountPerWeek()
+                && (totalWeeklyRepatriation + transactionAmount) <= accountOperation.getMaxAmountRepatriationPerWeek();
+        log.info("CanRepatriateThisWeek {}", canRepatriateThisWeek);
+
+        boolean canRepatriateThisMonth = (totalMonthlyRepatriation + transactionAmount) <= accountType.getMaxAmountPerMonth()
+                && (totalMonthlyRepatriation + transactionAmount) <= accountOperation.getMaxAmountRepatriationPerMonth();
+        log.info("CanRepatriateThisMonth {}", canRepatriateThisMonth);
+
+        return canRepatriateToday && canRepatriateThisWeek && canRepatriateThisMonth;
     }
+
 
     private boolean canRelance(String reference) {
         long countR = reference.chars().filter(ch -> ch == 'R').count();
