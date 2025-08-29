@@ -151,6 +151,11 @@ public class GimacTransactionService {
     public GimacResponseCallback initiateInputGimacTransaction(GimacRequest request) {
         log.info("gimac initiateInputGimacTransaction");
 
+        if (request.getFromMember() == null) {
+            log.info("gimac initiateInputGimacTransaction: from member is null");
+            throw new GimacException("ISSUER NULL", "Issuer vas not specified");
+        }
+
         if (request.getToMember().equals(gimacParticipantCode)) {
             Optional<AccountOperation> accountOperation = accountOperationRepository.findByAlias(request.getWalletDestination());
 
