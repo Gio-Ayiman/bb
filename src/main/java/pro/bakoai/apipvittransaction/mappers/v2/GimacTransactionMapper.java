@@ -2,6 +2,7 @@ package pro.bakoai.apipvittransaction.mappers.v2;
 
 import org.springframework.stereotype.Component;
 import pro.bakoai.apipvittransaction.entities.AccountOperation;
+import pro.bakoai.apipvittransaction.entities.ApiSource;
 import pro.bakoai.apipvittransaction.entities.Transaction;
 import pro.bakoai.apipvittransaction.entities.request.v2.GimacRequest;
 import pro.bakoai.apipvittransaction.enums.*;
@@ -16,6 +17,9 @@ public class GimacTransactionMapper {
 
         return Transaction.builder()
                 .createdAt(LocalDateTime.now())
+                .createdBy(accountOperation.getCode())
+                .updatedBy(accountOperation.getCode())
+                .amountSentToOperator(request.getAmount())
                 .fees(request.getBillingAmount() - request.getAmount())
                 .accountOperation(accountOperation)
                 .operationAccount(accountOperation.getCode())
@@ -25,6 +29,7 @@ public class GimacTransactionMapper {
                 .type(TransactionType.B2C)
                 .service(Service.RESTFUL)
                 .isDeleted(Boolean.FALSE)
+                .apiSource(ApiSource.GIMAC)
                 .status(TransactionStatus.SUCCESS)
                 .operation(operation)
                 .amountReversed(request.getAmount())
@@ -38,7 +43,7 @@ public class GimacTransactionMapper {
                 .voucherReference(request.getVoucherCode())
                 .transactionId(request.getIssuerTransactionReference())
                 .realOperatorTransactionId(request.getIssuerTransactionReference())
-                .callbackUrl(callbackUrlCode)
+                .callbackUrlCode(callbackUrlCode)
                 .callbackUrl(callbackUrl)
                 .callbackContentType("application/json")
                 .build();
