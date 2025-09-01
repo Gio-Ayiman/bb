@@ -1,5 +1,6 @@
 package pro.bakoai.apipvittransaction.mappers.v2;
 
+import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
 import pro.bakoai.apipvittransaction.entities.AccountOperation;
 import pro.bakoai.apipvittransaction.entities.ApiSource;
@@ -23,7 +24,7 @@ public class GimacTransactionMapper {
                 .fees(request.getBillingAmount() - request.getAmount())
                 .accountOperation(accountOperation)
                 .operationAccount(accountOperation.getCode())
-                .callbackContentType("application/json")
+                .callbackContentType(MediaType.APPLICATION_JSON_VALUE)
                 .currency("CFA")
                 .country(accountOperation.getCity().getCountry().getName())
                 .type(TransactionType.B2C)
@@ -38,14 +39,13 @@ public class GimacTransactionMapper {
                 .amount(request.getAmount())
                 .charge(TransactionCharge.MERCHANT)
                 .opCharge(TransactionCharge.MERCHANT)
-                .msisdn(request.getWalletDestination())
+                .msisdn(request.getWalletSource())
                 .operator(operator)
                 .voucherReference(request.getVoucherCode())
                 .transactionId(request.getIssuerTransactionReference())
                 .realOperatorTransactionId(request.getIssuerTransactionReference())
                 .callbackUrlCode(callbackUrlCode)
                 .callbackUrl(callbackUrl)
-                .callbackContentType("application/json")
                 .build();
     }
 }
