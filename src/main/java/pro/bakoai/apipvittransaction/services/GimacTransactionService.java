@@ -215,6 +215,7 @@ public class GimacTransactionService {
             );
 
             String reference = Helper.generateOperatorReference(entityManager, transaction);
+            transaction.setTerminalId(qrTransaction.get().getTerminalId());
             transaction.setTransactionId(qrIsDynamic ? qrTransaction.get().getReference() : request.getIssuerTransactionReference());
             transaction.setRealOperatorTransactionId(request.getIssuerTransactionReference());
             transaction.setOperatorTransactionId(qrIsDynamic ? qrTransaction.get().getOperatorTransactionId() : reference);
