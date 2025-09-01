@@ -215,12 +215,14 @@ public class GimacTransactionService {
             );
 
             String reference = Helper.generateOperatorReference(entityManager, transaction);
+            transaction.setTerminalId(qrTransaction.get().getTerminalId());
             transaction.setTransactionId(qrIsDynamic ? qrTransaction.get().getReference() : request.getIssuerTransactionReference());
             transaction.setRealOperatorTransactionId(request.getIssuerTransactionReference());
             transaction.setOperatorTransactionId(qrIsDynamic ? qrTransaction.get().getOperatorTransactionId() : reference);
             transaction.setPurchaseReference(Helper.generateMillisecondRef(Const.REF_CODE));
             transaction.setVoucherReference(request.getVoucherCode());
             transaction.setIntent("merchant_purchase");
+            transaction.setResponseCode(200);
             transactionRepository.save(transaction);
 
             boolean gimacMerchantPurchaseSyncActive = gimacConfigRepository.findByKey(GimacKey.MERCHANT_PURCHASE_SYNC_ACTIVE.name()).isEmpty() ||
