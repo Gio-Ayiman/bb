@@ -13,7 +13,7 @@ import java.time.LocalDateTime;
 @Component
 public class GimacTransactionMapper {
 
-    public Transaction toTransactionEvent(GimacRequest request, AccountOperation accountOperation, Operator operator) {
+    public Transaction toTransactionEvent(GimacRequest request, AccountOperation accountOperation, Operator operator, TransactionOperation operation) {
         if (request == null) return null;
 
         return Transaction.builder()
@@ -21,7 +21,7 @@ public class GimacTransactionMapper {
                 .fees(request.getBillingAmount() - request.getAmount())
                 .accountOperation(accountOperation)
                 .status(TransactionStatus.PENDING)
-                .operation(TransactionOperation.PAYMENT)
+                .operation(operation)
                 .amountReversed(request.getAmount())
                 .transactionDate(LocalDateTime.now())
                 .sms(request.getDescription())

@@ -38,7 +38,7 @@ import java.util.Optional;
 public class QrCodeService {
 
     private final GimacProperties gimacProperties;
-    private final AccountOperationService accountOperationService;
+    private final CommonTransactionService commonTransactionService;
     private final QrTransactionRepository qrTransactionRepository;
 
     @PersistenceContext
@@ -58,14 +58,14 @@ public class QrCodeService {
     }
 
     public String staticPayload(String accountOperationCode) {
-        AccountOperation accountOperation = accountOperationService.getOneByCode(accountOperationCode);
+        AccountOperation accountOperation = commonTransactionService.getAccountByCode(accountOperationCode);
         Merchant merchant = accountOperation.getMerchant();
 
         return basicQr(false, accountOperation.getAlias(), merchant.getNickname(), merchant.getCity().getCountry().getIsCode(), accountOperation.getCity().getName(), null).build();
     }
 
     public Object staticQr(String accountOperationCode, String terminalId, TransactionOperation operation, String callbackUrlCode, String acceptHeader) {
-        AccountOperation accountOperation = accountOperationService.getOneByCode(accountOperationCode);
+        AccountOperation accountOperation = commonTransactionService.getAccountByCode(accountOperationCode);
         Optional<QrTransaction> existingOpt =
                 qrTransactionRepository.findByAccountOperation_CodeAndDynamicFalse(accountOperationCode);
 
@@ -116,7 +116,10 @@ public class QrCodeService {
     public Object dynamic(String accountOperationCode, Long amount, String acceptHeader, String callbackUrlCode, TransactionOperation operation, String reference, String terminalId) {
         log.info("generate dynamic qr code for account operation {} and amount {}", accountOperationCode, amount);
 
-        AccountOperation accountOperation = accountOperationService.getOneByCode(accountOperationCode);
+        commonTransactionService.checkTransactionReference(reference, accountOperationCode, operation);
+
+        AccountOperation accountOperation = commonTransactionService.getAccountByCode(accountOperationCode);
+
         String transactionId = Helper.generateQrTransactionReference(entityManager);
         Merchant merchant = accountOperation.getMerchant();
 

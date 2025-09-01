@@ -27,6 +27,8 @@ import pro.bakoai.apipvittransaction.http.services.v2.GimacService;
 import pro.bakoai.apipvittransaction.mappers.v2.GimacTransactionMapper;
 import pro.bakoai.apipvittransaction.repositories.*;
 
+import java.sql.Timestamp;
+import java.time.Instant;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -182,9 +184,17 @@ public class GimacTransactionService {
 
             if (request.getPurchaseReference() != null) {
                 qrTransaction = qrTransactionRepository.findByOperatorTransactionId(request.getPurchaseReference());
-                if (qrTransaction.isPresent()) qrIsDynamic = true;
+                if (qrTransaction.isPresent() && qrTransaction.get().getExpirationDate() != null) {
+                    qrIsDynamic = true;
+
+                    if (qrTransaction.get().getExpirationDate().before(Timestamp.from(Instant.now()))) {
+                        log.error("qr code transaction expired");
+                        throw new GimacException("TRANSACTION EXPIRED", "This transaction expired");
+                    }
+                }
+
             } else {
-                qrTransaction = qrTransactionRepository.findByAccountOperation_CodeAndDynamicFalse(request.getWalletDestination());
+                qrTransaction = qrTransactionRepository.findByAccountOperationAndDynamicFalse(accountOperation.get());
             }
 
             if (qrTransaction.isEmpty()) {
@@ -196,7 +206,8 @@ public class GimacTransactionService {
             Transaction transaction = gimacTransactionMapper.toTransactionEvent(
                     request,
                     accountOperation.get(),
-                    pro.bakoai.apipvittransaction.enums.Operator.valueOf(operator.get().getCode())
+                    pro.bakoai.apipvittransaction.enums.Operator.valueOf(operator.get().getCode()),
+                    qrTransaction.get().getOperation()
             );
 
             String reference = Helper.generateOperatorReference(entityManager, transaction);
