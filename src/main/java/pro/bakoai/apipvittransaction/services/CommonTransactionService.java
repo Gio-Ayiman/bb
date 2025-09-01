@@ -219,4 +219,8 @@ public class CommonTransactionService {
     public Optional<Transaction> findTransactionByUrlKey(String urlKey) {
         return transactionRepository.findByUrlKey(urlKey);
     }
+
+    public AccountOperation getAccountByCode(String code) {
+        return accountOperationService.getOneByCode(code);
+    }
 }
