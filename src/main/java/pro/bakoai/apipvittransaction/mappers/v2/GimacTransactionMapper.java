@@ -4,33 +4,43 @@ import org.springframework.stereotype.Component;
 import pro.bakoai.apipvittransaction.entities.AccountOperation;
 import pro.bakoai.apipvittransaction.entities.Transaction;
 import pro.bakoai.apipvittransaction.entities.request.v2.GimacRequest;
-import pro.bakoai.apipvittransaction.enums.Operator;
-import pro.bakoai.apipvittransaction.enums.TransactionOperation;
-import pro.bakoai.apipvittransaction.enums.TransactionStatus;
+import pro.bakoai.apipvittransaction.enums.*;
 
 import java.time.LocalDateTime;
 
 @Component
 public class GimacTransactionMapper {
 
-    public Transaction toTransactionEvent(GimacRequest request, AccountOperation accountOperation, Operator operator, TransactionOperation operation) {
+    public Transaction toTransactionEvent(GimacRequest request, AccountOperation accountOperation, Operator operator, TransactionOperation operation, String callbackUrlCode, String callbackUrl) {
         if (request == null) return null;
 
         return Transaction.builder()
                 .createdAt(LocalDateTime.now())
                 .fees(request.getBillingAmount() - request.getAmount())
                 .accountOperation(accountOperation)
-                .status(TransactionStatus.PENDING)
+                .operationAccount(accountOperation.getCode())
+                .callbackContentType("application/json")
+                .currency("CFA")
+                .country(accountOperation.getCity().getCountry().getName())
+                .type(TransactionType.B2C)
+                .service(Service.RESTFUL)
+                .isDeleted(Boolean.FALSE)
+                .status(TransactionStatus.SUCCESS)
                 .operation(operation)
                 .amountReversed(request.getAmount())
                 .transactionDate(LocalDateTime.now())
                 .sms(request.getDescription())
                 .amount(request.getAmount())
+                .charge(TransactionCharge.MERCHANT)
+                .opCharge(TransactionCharge.MERCHANT)
                 .msisdn(request.getWalletDestination())
                 .operator(operator)
                 .voucherReference(request.getVoucherCode())
                 .transactionId(request.getIssuerTransactionReference())
                 .realOperatorTransactionId(request.getIssuerTransactionReference())
+                .callbackUrl(callbackUrlCode)
+                .callbackUrl(callbackUrl)
+                .callbackContentType("application/json")
                 .build();
     }
 }

@@ -47,6 +47,7 @@ public class GimacTransactionService {
     private final GimacService gimacService;
     private final GimacConfigRepository gimacConfigRepository;
     private final QrTransactionRepository qrTransactionRepository;
+    private final UrlService urlService;
 
     @PersistenceContext
     private EntityManager entityManager;
@@ -203,11 +204,14 @@ public class GimacTransactionService {
                 throw new GimacException("SUSPECTED_TRANSACTION", "This transaction is suspected");
             }
 
+            String callbackUrl = urlService.getUrlValue(qrTransaction.get().getCallbackUrlCode(), accountOperation.get().getMerchant().getId());
             Transaction transaction = gimacTransactionMapper.toTransactionEvent(
                     request,
                     accountOperation.get(),
                     pro.bakoai.apipvittransaction.enums.Operator.valueOf(operator.get().getCode()),
-                    qrTransaction.get().getOperation()
+                    qrTransaction.get().getOperation(),
+                    qrTransaction.get().getCallbackUrlCode(),
+                    callbackUrl
             );
 
             String reference = Helper.generateOperatorReference(entityManager, transaction);

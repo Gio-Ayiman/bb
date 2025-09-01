@@ -13,8 +13,7 @@ import java.time.LocalDateTime;
 @NoArgsConstructor
 @ToString
 @MappedSuperclass
-@Inheritance(strategy = InheritanceType.TABLE_PER_CLASS)
-public class SuperFeeSchedule {
+public abstract class SuperFeeSchedule {
     @Id
     private Long id;
 
