@@ -221,6 +221,7 @@ public class GimacTransactionService {
             transaction.setPurchaseReference(Helper.generateMillisecondRef(Const.REF_CODE));
             transaction.setVoucherReference(request.getVoucherCode());
             transaction.setIntent("merchant_purchase");
+            transaction.setResponseCode(200);
             transactionRepository.save(transaction);
 
             boolean gimacMerchantPurchaseSyncActive = gimacConfigRepository.findByKey(GimacKey.MERCHANT_PURCHASE_SYNC_ACTIVE.name()).isEmpty() ||
