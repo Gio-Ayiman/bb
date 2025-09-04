@@ -54,4 +54,7 @@ public class QrTransaction {
 
     @Column(name = "EXPIRATION_DATE")
     private Timestamp expirationDate;
+
+    @OneToOne(mappedBy = "qrCode")
+    private Terminal terminal;
 }

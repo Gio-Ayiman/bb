@@ -7,6 +7,7 @@ import com.google.zxing.client.j2se.MatrixToImageWriter;
 import com.google.zxing.common.BitMatrix;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
+import jakarta.validation.constraints.NotBlank;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.MediaType;
@@ -16,10 +17,13 @@ import pro.bakoai.apipvittransaction.core.utils.Helper;
 import pro.bakoai.apipvittransaction.entities.AccountOperation;
 import pro.bakoai.apipvittransaction.entities.Merchant;
 import pro.bakoai.apipvittransaction.entities.QrTransaction;
+import pro.bakoai.apipvittransaction.entities.Terminal;
+import pro.bakoai.apipvittransaction.entities.dtos.TerminalResponse;
 import pro.bakoai.apipvittransaction.entities.request.v2.QrCodeResponse;
 import pro.bakoai.apipvittransaction.enums.TransactionOperation;
 import pro.bakoai.apipvittransaction.enums.TransactionStatus;
 import pro.bakoai.apipvittransaction.repositories.QrTransactionRepository;
+import pro.bakoai.apipvittransaction.repositories.TerminalRepository;
 
 import javax.imageio.ImageIO;
 import java.awt.image.BufferedImage;
@@ -28,9 +32,7 @@ import java.nio.charset.StandardCharsets;
 import java.sql.Timestamp;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
-import java.util.Hashtable;
-import java.util.Objects;
-import java.util.Optional;
+import java.util.*;
 
 @Slf4j
 @Service
@@ -40,6 +42,7 @@ public class QrCodeService {
     private final GimacProperties gimacProperties;
     private final CommonTransactionService commonTransactionService;
     private final QrTransactionRepository qrTransactionRepository;
+    private final TerminalRepository terminalRepository;
 
     @PersistenceContext
     private EntityManager entityManager;
@@ -64,38 +67,31 @@ public class QrCodeService {
         return basicQr(false, accountOperation.getAlias(), merchant.getNickname(), merchant.getCity().getCountry().getIsCode(), accountOperation.getCity().getName(), null).build();
     }
 
-    public Object staticQr(String accountOperationCode, String terminalId, TransactionOperation operation, String callbackUrlCode, String acceptHeader) {
+    public Object staticQr(String accountOperationCode, String terminalId, TransactionOperation operation, String callbackUrlCode, String acceptHeader, String label) {
         AccountOperation accountOperation = commonTransactionService.getAccountByCode(accountOperationCode);
         Optional<QrTransaction> existingOpt =
-                qrTransactionRepository.findByAccountOperation_CodeAndDynamicFalse(accountOperationCode);
+                qrTransactionRepository.findByAccountOperation_CodeAndDynamicFalseAndTerminalId(accountOperationCode, terminalId);
 
         String payload = staticPayload(accountOperationCode);
 
-        if (existingOpt.isPresent()) {
-            QrTransaction existing = existingOpt.get();
+        if (existingOpt.isEmpty()) {
+            Terminal terminalToCreate = Terminal.builder()
+                    .label(label == null ? terminalId : label)
+                    .code(terminalId)
+                    .build();
 
-            boolean changed =
-                    !Objects.equals(existing.getOperation(), operation) ||
-                            !Objects.equals(existing.getTerminalId(), terminalId) ||
-                            !Objects.equals(existing.getCallbackUrlCode(), callbackUrlCode);
-
-            if (changed) {
-                existing.setOperation(operation);
-                existing.setTerminalId(terminalId);
-                existing.setCallbackUrlCode(callbackUrlCode);
-                existing.setDynamic(false);
-                existing.setAccountOperation(accountOperation);
-                qrTransactionRepository.save(existing);
-            }
-        } else {
             QrTransaction toCreate = QrTransaction.builder()
                     .accountOperation(accountOperation)
                     .operation(operation)
                     .terminalId(terminalId)
                     .callbackUrlCode(callbackUrlCode)
                     .dynamic(false)
+                    .terminal(terminalToCreate)
                     .build();
             qrTransactionRepository.save(toCreate);
+
+            terminalToCreate.setQrCode(toCreate);
+            terminalRepository.save(terminalToCreate);
         }
 
 
@@ -176,6 +172,32 @@ public class QrCodeService {
     }
 
 
+    public List<TerminalResponse> getTerminals(String accountOperationCode) {
+        List<QrTransaction> qrs = qrTransactionRepository.findAllByAccountOperation_CodeAndDynamicFalse(accountOperationCode);
+        List<TerminalResponse> terminals = new ArrayList<>();
 
+        for (QrTransaction qr : qrs) {
+            TerminalResponse terminal = TerminalResponse.builder()
+                    .code(qr.getTerminalId())
+                    .label(qr.getTerminal().getLabel())
+                    .transactionType(qr.getOperation().name())
+                    .build();
 
+            terminals.add(terminal);
+        }
+
+        return terminals;
+    }
+
+    public TerminalResponse getTerminal(@NotBlank String terminalId, @NotBlank String accountOperationCode) {
+        Optional<QrTransaction> qr = qrTransactionRepository.findByAccountOperation_CodeAndDynamicFalseAndTerminalId(accountOperationCode, terminalId);
+
+        return qr.map(qrTransaction -> TerminalResponse.builder()
+                .alias(qrTransaction.getAccountOperation().getAlias())
+                .emv(staticPayload(accountOperationCode))
+                .accountOperationCode(accountOperationCode)
+                .transactionType(qrTransaction.getOperation().name())
+                .build()).orElse(null);
+
+    }
 }
