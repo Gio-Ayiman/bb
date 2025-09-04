@@ -80,6 +80,8 @@ public class QrCodeService {
                     .code(terminalId)
                     .build();
 
+            terminalToCreate = terminalRepository.save(terminalToCreate);
+
             QrTransaction toCreate = QrTransaction.builder()
                     .accountOperation(accountOperation)
                     .operation(operation)
