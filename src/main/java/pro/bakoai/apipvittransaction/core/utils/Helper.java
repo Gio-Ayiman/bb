@@ -265,28 +265,8 @@ public class Helper {
         if (accountOperation.getRepatriationAccount() != null && accountOperation.getRepatriationAccount().isActive() && accountOperation.isAutoRepatriation())
             return accountOperation.getRepatriationAccount().getRepatriationAccountType().getName().equals(RepatriationAccountTypeName.MOOV_MERCHANT.getValue());
 
-        /*if (accountOperation.getPhysicalRepatriationAccount() != null && accountOperation.getPhysicalRepatriationAccount().isActive())
-            return accountOperation.getPhysicalRepatriationAccount().getRepatriationAccountType().getName().equals(RepatriationAccountTypeName.MOOV_MERCHANT.getValue()) ||
-                    accountOperation.getPhysicalRepatriationAccount().getRepatriationAccountType().getName().equals(RepatriationAccountTypeName.AIRTEL_MERCHANT.getValue());*/
-
         return false;
     }
-
-    /*private static Boolean supportsPhysicalPayment(EntityManager entityManager, Long accountId) {
-        String sql = """
-                    SELECT tt.name FROM type_transaction tt
-                    JOIN operator_type_transaction ott ON ott.type_transaction_id = tt.id
-                    JOIN operation_account_type_transaction oatt ON oatt.operator_type_transaction_id = ott.id
-                    WHERE oatt.operation_account_id = :accountId
-                """;
-
-        Query query = entityManager.createNativeQuery(sql);
-        query.setParameter("accountId", accountId);
-
-        List<String> transactionNames = query.getResultList();
-
-        return transactionNames.stream().anyMatch(name -> name.equalsIgnoreCase("PHYSICAL_PAYMENT"));
-    }*/
 
     public static String getPhoneNumberOfRepatriationAccountFromOperationAccount(AccountOperation accountOperation) {
         return accountOperation.getRepatriationAccount().getAccountNumber();
