@@ -833,4 +833,10 @@ public class Helper {
         }
     }
 
+    /*public static boolean isGimacAccountOperation(AccountOperation account) {
+        if (account == null) return false;
+
+        return
+    }*/
+
 }

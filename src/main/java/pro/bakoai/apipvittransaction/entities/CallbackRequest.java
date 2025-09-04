@@ -27,5 +27,6 @@ public class CallbackRequest {
     private String callbackMediaType;
     private pro.bakoai.apipvittransaction.enums.Operator operator;
     private String terminalId;
+    private String terminalLabel;
     private String accountOperationCode;
 }

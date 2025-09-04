@@ -191,4 +191,7 @@ public abstract class AbstractTransaction {
     @Column(name = "TERMINAL_ID")
     protected String terminalId;
 
+    @Column(name = "TERMINAL_LABEL")
+    protected String terminalLabel;
+
 }

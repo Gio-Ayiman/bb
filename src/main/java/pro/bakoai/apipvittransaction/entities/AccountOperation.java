@@ -4,7 +4,6 @@ import jakarta.persistence.*;
 import lombok.*;
 
 import java.time.LocalDateTime;
-import java.util.List;
 
 @Entity
 @Getter
@@ -29,9 +28,6 @@ public class AccountOperation {
 
     @Column(name = "ENVIRONMENT")
     private String environment;
-
-    /*@Column(name = "MERCHANT_ACCOUNT_ID")
-    private Long merchantAccount;*/
 
     @Column(name = "CREATED_AT")
     private LocalDateTime createdAt;

@@ -172,6 +172,11 @@ public class GimacTransactionService {
                 throw new GimacException("WALLET_NOT_ACTIVE", "This wallet is not active : " + request.getWalletDestination());
             }
 
+            if (!accountOperation.get().getMerchant().isActive()) {
+                log.error("Merchant is not active");
+                throw new GimacException("MERCHANT_NOT_ACTIVE", "This merchant is not active : " + request.getWalletDestination());
+            }
+
             Optional<Operator> operator = operatorRepository.findByParticipantCode(request.getFromMember());
 
             if (operator.isEmpty()) {
@@ -215,6 +220,7 @@ public class GimacTransactionService {
             );
 
             String reference = Helper.generateOperatorReference(entityManager, transaction);
+            transaction.setTerminalLabel(qrTransaction.get().getTerminal().getLabel());
             transaction.setTerminalId(qrTransaction.get().getTerminalId());
             transaction.setTransactionId(qrIsDynamic ? qrTransaction.get().getReference() : request.getIssuerTransactionReference());
             transaction.setRealOperatorTransactionId(request.getIssuerTransactionReference());

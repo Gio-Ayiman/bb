@@ -46,11 +46,12 @@ public class TransactionResource {
     public ResponseEntity<?> generateStaticQR(
             @RequestParam("accountOperationCode") String accountOperationCode,
             @RequestParam(value = "terminalId", required = false) String terminalId,
-            @RequestParam("transactionType") TransactionOperation operation,
-            @RequestParam("callbackUrlCode") String callbackUrlCode,
+            @RequestParam(value = "terminalLabel", required = false) String terminalLabel,
+            @RequestParam(value = "transactionType", required = false) TransactionOperation operation,
+            @RequestParam(value = "callbackUrlCode", required = false) String callbackUrlCode,
             @RequestHeader(value = HttpHeaders.ACCEPT, defaultValue = MediaType.APPLICATION_JSON_VALUE) String header) {
 
-        Object response = qrCodeService.staticQr(accountOperationCode, terminalId, operation, callbackUrlCode, header);
+        Object response = qrCodeService.staticQr(accountOperationCode, terminalId, operation, callbackUrlCode, header, terminalLabel);
 
         return ResponseEntity.status(HttpStatus.OK)
                 .contentType(header.equals(MediaType.IMAGE_PNG_VALUE) ? MediaType.IMAGE_PNG : MediaType.APPLICATION_JSON )
