@@ -197,7 +197,7 @@ public class CronService {
         String transactionIds = Helper.getTransactionIdentifiers(transactionList);
 
         // Déterminer le sens (crédit ou débit)
-        Sens sens = operation == TransactionOperation.PAYMENT ? Sens.CREDIT : Sens.DEBIT;
+        Sens sens = (operation == TransactionOperation.PAYMENT || operation == TransactionOperation.PHYSICAL_PAYMENT) ? Sens.CREDIT : Sens.DEBIT;
 
 
         // Appeler proceedUpdate pour mettre à jour le solde
