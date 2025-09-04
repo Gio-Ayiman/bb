@@ -103,7 +103,6 @@ public class TransactionDispatcherService {
         transaction.setMerchantFinalTransaction(Boolean.FALSE);
 
 
-//        Double currentAccountBalance = commonTransactionService.getCurrentBalance(accountOperation);
         Double currentAccountBalance = Helper.getCurrentAccountBalance(entityManager, accountOperation);
         Helper.checkAccountBalance(transaction, accountOperation, fees, opFees, currentAccountBalance, entityManager);
 
@@ -116,7 +115,7 @@ public class TransactionDispatcherService {
             transaction.setChecked(Boolean.TRUE);
         }
 
-        if (transaction.getOperation().equals(TransactionOperation.PHYSICAL_PAYMENT)) {
+        if (transaction.getOperation().equals(TransactionOperation.PHYSICAL_PAYMENT) && request.getParticipantCode() == null) {
             transaction.setMerchantFinalTransaction(Boolean.TRUE);
             transaction.setChecked(Boolean.TRUE);
         }
