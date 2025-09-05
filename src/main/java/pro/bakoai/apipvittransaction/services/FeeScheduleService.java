@@ -222,4 +222,21 @@ public class FeeScheduleService {
                 .operatorFees(operatorFees)
                 .build();
     }
+
+    public FeesResponseV2 getTotalFees(String accountOperationCode, Double amount, TransactionOperation transactionOperation, String operatorCode) {
+        log.debug("accountOperationCode={}, amount={}, operation {}, operatorCode {}", accountOperationCode, amount, transactionOperation, operatorCode);
+
+        AccountOperation accountOperation = accountOperationService.getOneByCode(accountOperationCode);
+
+        Double fees = feesCalculationV2(accountOperation, transactionOperation, operatorCode, amount);
+        Double operatorFees = operatorFeesScheduleCalculation(transactionOperation, operatorCode, amount);
+
+        Double totalFees = fees + operatorFees;
+        Double totalAmount = totalFees + amount;
+
+        return FeesResponseV2.builder()
+                .fees(totalFees)
+                .totalAmount(totalAmount)
+                .build();
+    }
 }
