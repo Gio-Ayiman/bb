@@ -191,8 +191,16 @@ public class QrCodeService {
         return terminals;
     }
 
-    public TerminalResponse getTerminal(@NotBlank String terminalId, @NotBlank String accountOperationCode) {
+    public Object getTerminal(@NotBlank String terminalId, @NotBlank String accountOperationCode, int size, String acceptHeader) {
         Optional<QrTransaction> qr = qrTransactionRepository.findByAccountOperation_CodeAndDynamicFalseAndTerminalId(accountOperationCode, terminalId);
+
+        if (acceptHeader.contains(MediaType.IMAGE_PNG_VALUE)) {
+            try {
+                return generatePngQr(staticPayload(accountOperationCode), size);
+            } catch (Exception e) {
+                throw new RuntimeException("Erreur lors de la génération du QR Code", e);
+            }
+        }
 
         return qr.map(qrTransaction -> TerminalResponse.builder()
                 .alias(qrTransaction.getAccountOperation().getAlias())
