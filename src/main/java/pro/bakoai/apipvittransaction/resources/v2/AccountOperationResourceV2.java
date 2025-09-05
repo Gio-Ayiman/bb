@@ -5,6 +5,9 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.constraints.NotBlank;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
@@ -34,12 +37,17 @@ public class AccountOperationResourceV2 {
     }
 
     @Operation(summary = "Récupérer un terminal précis d’un compte d’opération")
-    @GetMapping("/{terminalId}")
-    public ResponseEntity<TerminalResponse> getTerminalById(
+    @GetMapping(value = "/{terminalId}", produces = {MediaType.IMAGE_PNG_VALUE, MediaType.APPLICATION_JSON_VALUE})
+    public ResponseEntity<?> getTerminalById(
             @PathVariable @NotBlank String accountOperationCode,
-            @PathVariable @NotBlank String terminalId
+            @PathVariable @NotBlank String terminalId,
+            @RequestParam(defaultValue = "300") int size,
+            @RequestHeader(value = HttpHeaders.ACCEPT, defaultValue = MediaType.IMAGE_PNG_VALUE) String header
     ) {
-        TerminalResponse response = qrCodeService.getTerminal(terminalId, accountOperationCode);
-        return ResponseEntity.ok(response);
+        Object response = qrCodeService.getTerminal(terminalId, accountOperationCode, size, header);
+
+        return ResponseEntity.status(HttpStatus.OK)
+                .contentType(header.equals(MediaType.IMAGE_PNG_VALUE) ? MediaType.IMAGE_PNG : MediaType.APPLICATION_JSON )
+                .body(response);
     }
 }
