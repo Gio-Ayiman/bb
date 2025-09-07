@@ -164,26 +164,11 @@ public class QrCodeService {
     public static byte[] generatePngQr(String payload, int size) throws Exception {
         Hashtable<EncodeHintType, Object> hints = new Hashtable<>();
         hints.put(EncodeHintType.CHARACTER_SET, StandardCharsets.UTF_8.name());
-        hints.put(EncodeHintType.MARGIN, 0);
+        hints.put(EncodeHintType.MARGIN, 2);
 
         BitMatrix matrix = new MultiFormatWriter().encode(payload, BarcodeFormat.QR_CODE, size, size, hints);
 
-        int[] rect = matrix.getEnclosingRectangle();
-        int x = rect[0];
-        int y = rect[1];
-        int w = rect[2];
-        int h = rect[3];
-
-        BitMatrix cropped = new BitMatrix(w, h);
-        for (int i = 0; i < w; i++) {
-            for (int j = 0; j < h; j++) {
-                if (matrix.get(i + x, j + y)) {
-                    cropped.set(i, j);
-                }
-            }
-        }
-
-        BufferedImage image = MatrixToImageWriter.toBufferedImage(cropped);
+        BufferedImage image = MatrixToImageWriter.toBufferedImage(matrix);
 
         ByteArrayOutputStream baos = new ByteArrayOutputStream();
         ImageIO.write(image, "png", baos);
