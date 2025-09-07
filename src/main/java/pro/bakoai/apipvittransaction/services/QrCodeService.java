@@ -168,6 +168,19 @@ public class QrCodeService {
 
         BitMatrix matrix = new MultiFormatWriter().encode(payload, BarcodeFormat.QR_CODE, size, size, hints);
 
+        int[] rect = matrix.getEnclosingRectangle();
+        if (rect != null) {
+            BitMatrix cropped = new BitMatrix(rect[2], rect[3]);
+            for (int y = 0; y < rect[3]; y++) {
+                for (int x = 0; x < rect[2]; x++) {
+                    if (matrix.get(x + rect[0], y + rect[1])) {
+                        cropped.set(x, y);
+                    }
+                }
+            }
+            matrix = cropped;
+        }
+
         BufferedImage image = MatrixToImageWriter.toBufferedImage(matrix);
 
         ByteArrayOutputStream baos = new ByteArrayOutputStream();
