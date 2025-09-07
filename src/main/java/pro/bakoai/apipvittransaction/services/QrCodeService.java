@@ -99,7 +99,7 @@ public class QrCodeService {
 
         if (acceptHeader.contains(MediaType.IMAGE_PNG_VALUE)) {
             try {
-                return generatePngQr(payload, 300);
+                return generatePngQr(payload, 300, 1);
             } catch (Exception e) {
                 throw new RuntimeException("Erreur lors de la génération du QR Code", e);
             }
@@ -146,7 +146,7 @@ public class QrCodeService {
 
         if (acceptHeader.contains(MediaType.IMAGE_PNG_VALUE)) {
             try {
-                return generatePngQr(payload, 300);
+                return generatePngQr(payload, 300, 1);
             } catch (Exception e) {
                 throw new RuntimeException("Erreur lors de la génération du QR Code", e);
             }
@@ -161,10 +161,10 @@ public class QrCodeService {
                 .build();
     }
 
-    public static byte[] generatePngQr(String payload, int size) throws Exception {
+    public static byte[] generatePngQr(String payload, int size, int defaultPadding) throws Exception {
         Hashtable<EncodeHintType, Object> hints = new Hashtable<>();
         hints.put(EncodeHintType.CHARACTER_SET, StandardCharsets.UTF_8.name());
-        hints.put(EncodeHintType.MARGIN, 2);
+        hints.put(EncodeHintType.MARGIN, defaultPadding);
 
         BitMatrix matrix = new MultiFormatWriter().encode(payload, BarcodeFormat.QR_CODE, size, size, hints);
 
@@ -193,12 +193,12 @@ public class QrCodeService {
         return terminals;
     }
 
-    public Object getTerminal(@NotBlank String terminalId, @NotBlank String accountOperationCode, int size, String acceptHeader) {
+    public Object getTerminal(@NotBlank String terminalId, @NotBlank String accountOperationCode, int size, int padding, String acceptHeader) {
         Optional<QrTransaction> qr = qrTransactionRepository.findByAccountOperation_CodeAndDynamicFalseAndTerminalId(accountOperationCode, terminalId);
 
         if (acceptHeader.contains(MediaType.IMAGE_PNG_VALUE)) {
             try {
-                return generatePngQr(staticPayload(accountOperationCode), size);
+                return generatePngQr(staticPayload(accountOperationCode), size, padding);
             } catch (Exception e) {
                 throw new RuntimeException("Erreur lors de la génération du QR Code", e);
             }

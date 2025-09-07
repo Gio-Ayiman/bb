@@ -42,9 +42,10 @@ public class AccountOperationResourceV2 {
             @PathVariable @NotBlank String accountOperationCode,
             @PathVariable @NotBlank String terminalId,
             @RequestParam(defaultValue = "300") int size,
+            @RequestParam(defaultValue = "1") int padding,
             @RequestHeader(value = HttpHeaders.ACCEPT, defaultValue = MediaType.IMAGE_PNG_VALUE) String header
     ) {
-        Object response = qrCodeService.getTerminal(terminalId, accountOperationCode, size, header);
+        Object response = qrCodeService.getTerminal(terminalId, accountOperationCode, size, padding, header);
 
         return ResponseEntity.status(HttpStatus.OK)
                 .contentType(header.equals(MediaType.IMAGE_PNG_VALUE) ? MediaType.IMAGE_PNG : MediaType.APPLICATION_JSON )
