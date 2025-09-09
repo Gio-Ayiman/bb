@@ -1,8 +1,7 @@
 package pro.bakoai.apipvittransaction.entities;
 
 import jakarta.persistence.*;
-import lombok.Getter;
-import lombok.Setter;
+import lombok.*;
 import org.hibernate.annotations.CreationTimestamp;
 
 import java.math.BigDecimal;
@@ -13,12 +12,24 @@ import java.time.LocalTime;
 @Entity
 @Getter
 @Setter
+@Builder
+@AllArgsConstructor
+@NoArgsConstructor
 @Table(name = "PSIG_PROCESS")
 public class PsigProcess {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
+
+    @Column(name = "MEMBER_BUSINESS_ID")
+    private String memberBusinessId;
+
+    @Column(name = "PROCESSING_DATE")
+    private LocalDate processingDate;
+
+    @Column(name = "ASSOCIATION")
+    private String association;
 
     @CreationTimestamp
     @Column(updatable = false, name = "CREATED_AT")
@@ -188,4 +199,10 @@ public class PsigProcess {
 
     @Column(name = "VOUCHER_CODE")
     private String voucherCode;
+
+    @Column(name = "STATUS")
+    private String psigStatus;
+
+    @Column(name = "FILENAME")
+    private String fileName;
 }

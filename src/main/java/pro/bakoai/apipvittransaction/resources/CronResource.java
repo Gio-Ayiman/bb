@@ -5,7 +5,6 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
-import pro.bakoai.apipvittransaction.enums.TransactionOperation;
 import pro.bakoai.apipvittransaction.services.CronService;
 
 @RestController
@@ -101,5 +100,16 @@ public class CronResource {
         return "Merchants final alert inactive processing ... ";
     }
 
+    @GetMapping("psig/download")
+    public String getPsigFile() {
+        cronService.downloadPsigFile();
+        return "Psig Download processing ... ";
+    }
+
+    @GetMapping("psig/reconcile")
+    public String reconcilePsigFile() {
+        cronService.reconcilePsigFile();
+        return "Psig Reconcile processing ... ";
+    }
 
 }
