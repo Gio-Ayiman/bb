@@ -30,8 +30,9 @@ public class PvitCaisseResource {
                 .body(response);
     }
 
-    @GetMapping
+    @GetMapping("/operators")
     public ResponseEntity<String> getOperators() {
+        log.info("getOperators");
         String response = pvitCaisseService.getOperators();
 
         return ResponseEntity.ok()
