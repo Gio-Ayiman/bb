@@ -280,6 +280,7 @@ public class CronService {
     @Transactional
     public void archiveOldTransactionsToHistory(int limitDays) {
         LocalDateTime threshold = LocalDateTime.now().minusDays(limitDays);
-        transactionFinalRepository.archiveTransactionsOlderThan(threshold);
+        int updated = transactionFinalRepository.archiveTransactionsOlderThan(threshold);
+        log.info("Archived {} transactions older than {}", updated, threshold);
     }
 }
