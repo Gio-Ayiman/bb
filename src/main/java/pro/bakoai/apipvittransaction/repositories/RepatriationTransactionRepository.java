@@ -40,7 +40,7 @@ public interface RepatriationTransactionRepository extends JpaRepository<Repatri
     """)
     Double sumAmountByAccountAndStatusesBetweenDates(
             @Param("accountId") Long accountId,
-            @Param("statuses") Collection<RepatriationStatus> statuses,
+            @Param("statuses") Collection<String> statuses,
             @Param("from") LocalDateTime from,
             @Param("to") LocalDateTime to
     );

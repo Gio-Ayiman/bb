@@ -392,11 +392,11 @@ public class RepatriationService {
                                  AccountOperation accountOperation) {
 
         // Statuts à considérer
-        List<RepatriationStatus> statuses = List.of(
-                RepatriationStatus.WAITING,
-                RepatriationStatus.PENDING,
-                RepatriationStatus.SUCCESS,
-                RepatriationStatus.AMBIGUOUS
+        List<String> statuses = List.of(
+                RepatriationStatus.WAITING.name(),
+                RepatriationStatus.PENDING.name(),
+                RepatriationStatus.SUCCESS.name(),
+                RepatriationStatus.AMBIGUOUS.name()
         );
 
         LocalDateTime now = LocalDateTime.now();
