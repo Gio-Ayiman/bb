@@ -422,7 +422,18 @@ public class RepatriationService {
         applicationEventPublisher.publishEvent(new UpdateBalanceEvent(this, accountOperation, amount, sens, isMerchantFinalTransaction));
     }
 
-    private RepatriationTransaction saveRepatriation(Long repatriationRequestId, String status, String repatriationRequestReference, RepatriationMode repatriationMode, Double amount, String phoneNumber, RepatriationAccount repatriationAccount, Double fees, String repatriationReference, String accountOperationCode) {
+    private void saveRepatriation(
+            Long repatriationRequestId,
+            String status,
+            String repatriationRequestReference,
+            RepatriationMode repatriationMode,
+            Double amount,
+            String phoneNumber,
+            RepatriationAccount repatriationAccount,
+            Double fees,
+            String repatriationReference,
+            String accountOperationCode
+    ) {
         RepatriationTransaction repatriationTransaction = repatriationMapper.toRepatriationTransaction(
                 repatriationRequestId,
                 status,
@@ -436,7 +447,7 @@ public class RepatriationService {
                 accountOperationCode
         );
 
-        return repatriationTransactionRepository.save(repatriationTransaction);
+        repatriationTransactionRepository.save(repatriationTransaction);
     }
 
 
@@ -465,6 +476,8 @@ public class RepatriationService {
 
                             if (response.getStatus() != null) {
                                 transaction.setStatus(response.getStatus().getStatus().name());
+                                transaction.setOperatorMessage(response.getStatus().getMessage());
+
                                 if (transaction.getRepatriationMode().equals(RepatriationMode.MANUAL) && !response.getStatus().getStatus().equals(TransactionStatus.AMBIGUOUS)) {
                                     RepatriationRequest repatriationRequest = repatriationRequestRepository.findByReference(transaction.getRepatriationRequestReference()).orElseThrow();
                                     repatriationRequest.setStatus(response.getStatus().getStatus().name());
@@ -481,6 +494,7 @@ public class RepatriationService {
 
                             if (response.getStatus() != null) {
                                 transaction.setStatus(response.getStatus());
+                                transaction.setOperatorMessage(response.getMessage());
                                 if (transaction.getRepatriationMode().equals(RepatriationMode.MANUAL) && !response.getStatus().equals(RepatriationStatus.AMBIGUOUS.name())) {
                                     RepatriationRequest repatriationRequest = repatriationRequestRepository.findByReference(transaction.getRepatriationRequestReference()).orElseThrow();
                                     repatriationRequest.setStatus(response.getStatus());
