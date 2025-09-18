@@ -26,7 +26,7 @@ public class PsigSftpService {
       Iterable<SftpClient.DirEntry> entries = List.of(session.list(remoteDir));
 
       return StreamSupport.stream(entries.spliterator(), false)
-              .filter(e -> !e.getAttributes().isDirectory()) // avec Apache MINA : e.getAttributes()
+              .filter(e -> !e.getAttributes().isDirectory())
               .map(SftpClient.DirEntry::getFilename)
               .sorted()
               .toList();

@@ -11,7 +11,6 @@ import pro.bakoai.apipvittransaction.repositories.PsigProcessRepository;
 import pro.bakoai.apipvittransaction.repositories.PsigTcMappingRepository;
 import pro.bakoai.apipvittransaction.repositories.TransactionFinalRepository;
 
-import java.io.IOException;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -28,7 +27,7 @@ public class PsigReconcileService {
   private final PsigTcMappingRepository tcMapRepo;
   private final TransactionFinalRepository txRepo;
 
-  public ReconcileResult reconcile(LocalDate day) throws IOException {
+  public ReconcileResult reconcile(LocalDate day)  {
     List<PsigProcess> psig = psigRepo.findByProcessingDate(day);
     List<String[]> notFoundInPVit = new ArrayList<>();
     List<String[]> notFoundInPSIG = new ArrayList<>();
@@ -51,7 +50,7 @@ public class PsigReconcileService {
       }
     }
 
-    // PVit -> PSIG (ex: toutes transactions SUCCESS du jour)
+    // PVit -> PSIG
     LocalDateTime from = day.atStartOfDay(), to = day.atTime(LocalTime.MAX);
     for (TransactionFinal t : txRepo.findAllByStatusAndDateBetween(TransactionStatus.SUCCESS, from, to, ApiSource.GIMAC)) {
       boolean present = findMatchingPsig(t, psig);
@@ -62,9 +61,13 @@ public class PsigReconcileService {
             t.getStatus().name(), "MISSING_IN_PSIG"
         });
       }
+
+      if (present) {
+        t.setCompensated(true);
+        txRepo.save(t);
+      }
     }
 
-    // exporter CSV si besoin…
     return new ReconcileResult(notFoundInPVit, notFoundInPSIG);
   }
 
@@ -87,7 +90,6 @@ public class PsigReconcileService {
   }
 
   private boolean findMatchingPsig(TransactionFinal t, List<PsigProcess> psigs) {
-    // Heuristique selon ce que mappe le TC ; ici on teste d’abord par purchaseReference
     return psigs.stream().anyMatch(p ->
         (t.getPurchaseReference() != null && t.getPurchaseReference().equals(p.getRetrievalReferenceNumber()) && amountOk(t, p) && currencyOk(t, p) && statusOk(t, p))
         ||

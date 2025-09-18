@@ -2,6 +2,7 @@ package pro.bakoai.apipvittransaction.services.psig;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import pro.bakoai.apipvittransaction.services.PsigIngestService;
 import java.util.List;
@@ -19,6 +20,9 @@ public class PsigDailyJob {
     private final PsigIngestService ingestService;
     private final PsigReconcileService reconcileService;
     private final PsigEndOfDayOrchestrator orchestrator;
+
+    @Value("${gimac.bakoai-participant-code}")
+    private final String participantCode;
 
     public void hourlyJob() {
         try {
@@ -40,7 +44,7 @@ public class PsigDailyJob {
             PsigReconcileService.ReconcileResult result = reconcileService.reconcile(today);
 
             // Fichiers PSIG traités (à passer à finalizeDay pour le mail)
-            List<String> psigFilenames = List.of("INCO_PSIG_43001_" + today + ".XML");
+            List<String> psigFilenames = List.of("INCO_PSIG_"+ participantCode +"_" + today + ".XML");
             // ↳ tu peux aller chercher les vrais noms via psig_fetch_log ou ton archive locale
 
             // Dossier où générer les rapports
