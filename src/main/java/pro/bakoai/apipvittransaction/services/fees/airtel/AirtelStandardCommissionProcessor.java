@@ -1,24 +1,19 @@
 package pro.bakoai.apipvittransaction.services.fees.airtel;
 
-import jakarta.persistence.EntityManager;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import pro.bakoai.apipvittransaction.config.NotificationProperties;
-import pro.bakoai.apipvittransaction.core.exceptions.UnprocessableOperationException;
-import pro.bakoai.apipvittransaction.core.exceptions.enums.ErrorEnum;
 import pro.bakoai.apipvittransaction.core.utils.Helper;
 import pro.bakoai.apipvittransaction.entities.SystemAccountAudit;
 import pro.bakoai.apipvittransaction.entities.request.DisbursementAirtelRequest;
 import pro.bakoai.apipvittransaction.enums.*;
 import pro.bakoai.apipvittransaction.http.entities.DisbursementResponse;
-import pro.bakoai.apipvittransaction.repositories.SystemAccountAuditRepository;
 import pro.bakoai.apipvittransaction.repositories.TransactionRepository;
 import pro.bakoai.apipvittransaction.services.SystemAccountAuditService;
 import pro.bakoai.apipvittransaction.services.SystemAccountService;
 import pro.bakoai.apipvittransaction.services.TransactionServiceV2;
 
-import java.time.LocalDateTime;
 import java.util.List;
 
 @Slf4j
