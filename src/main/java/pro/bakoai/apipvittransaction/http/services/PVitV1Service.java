@@ -1,5 +1,7 @@
 package pro.bakoai.apipvittransaction.http.services;
 
+import com.fasterxml.jackson.databind.DeserializationFeature;
+import com.fasterxml.jackson.dataformat.xml.XmlMapper;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
@@ -14,6 +16,7 @@ import pro.bakoai.apipvittransaction.http.config.ApplicationProperties;
 import pro.bakoai.apipvittransaction.http.entities.response.PvitKycXmlResponse;
 import pro.bakoai.apipvittransaction.http.interceptors.RequestInterceptor;
 
+import java.nio.charset.StandardCharsets;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -22,6 +25,7 @@ import java.util.stream.Stream;
 public class PVitV1Service {
     private final RestClient restClient;
     private final ApplicationProperties properties;
+    private final XmlMapper xmlMapper;
 
     public PVitV1Service(RestClient.Builder restClient, ApplicationProperties props, RequestInterceptor requestInterceptor) {
         this.properties = props;
@@ -29,6 +33,8 @@ public class PVitV1Service {
                 .baseUrl(properties.getPvit().getBaseUrl())
                 .requestInterceptor(requestInterceptor)
                 .build();
+        this.xmlMapper = new XmlMapper();
+        this.xmlMapper.configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
     }
 
 
@@ -41,18 +47,29 @@ public class PVitV1Service {
         form.add("token", properties.getPvit().getToken());
 
         try {
-            PvitKycXmlResponse xml = restClient.post()
+            String body = restClient.post()
                     .uri("/api/pvit-secure-full-api-v3.kk")
                     .contentType(MediaType.MULTIPART_FORM_DATA)
-                    .accept(MediaType.APPLICATION_XML)
+                    .accept(MediaType.ALL)
                     .body(form)
                     .retrieve()
-                    .body(PvitKycXmlResponse.class);
+                    .body(String.class);
 
-            if (xml == null) {
-                log.error("PvitKycXmlResponse is null");
+            if (!StringUtils.hasText(body)) {
+                log.error("PVit API returned empty body");
                 throw new IllegalStateException("Réponse KYC vide");
             }
+
+            String lower = body.toLowerCase();
+            if (lower.contains("<html")) {
+                log.error("Réponse HTML inattendue du KYC: {}", body.substring(0, Math.min(body.length(), 500)));
+                throw new IllegalStateException("La passerelle a renvoyé une page HTML au lieu d’un XML KYC.");
+            }
+
+            // Certaines passerelles renvoient des entêtes/textes avec BOM/whitespaces
+            String sanitized = body.strip();
+
+            PvitKycXmlResponse xml = xmlMapper.readValue(sanitized.getBytes(StandardCharsets.UTF_8), PvitKycXmlResponse.class);
 
             String fullName = Stream.of(xml.getNom(), xml.getPrenoms())
                     .filter(StringUtils::hasText)
