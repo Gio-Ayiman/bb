@@ -106,13 +106,11 @@ public class TransactionDispatcherService {
 
         Double currentAccountBalance = Helper.getCurrentAccountBalance(entityManager, accountOperation);
         Helper.checkAccountBalance(transaction, accountOperation, fees, opFees, currentAccountBalance, entityManager);
+        Helper.checkActiveRepatriationAccount(accountOperation);
 
         Helper.checkMinAmount(transaction.getAmount(), commonTransactionService.getMinAmount(transaction.getOperator().name()));
 
-        if (accountOperation.getPhysicalRepatriationAccount() != null && !accountOperation.getPhysicalRepatriationAccount().isActive()) {
-            log.error("ERROR: physical repatriation account is not active");
-            throw new UnprocessableOperationException(ErrorEnum.REPATRIATION_ACCOUNT_NOT_ACTIVE);
-        }
+
 
         if (Helper.isRepatriationAccountIsMerchant(entityManager, accountOperation)) {
             log.info("PHYSICAL MERCHANT TRANSACTION");

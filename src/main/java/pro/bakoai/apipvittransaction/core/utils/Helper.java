@@ -333,6 +333,15 @@ public class Helper {
         return TransactionStatus.AMBIGUOUS;
     }
 
+    public static void checkActiveRepatriationAccount(AccountOperation accountOperation) {
+        if (accountOperation.isAutoRepatriation()) {
+            if (accountOperation.getPhysicalRepatriationAccount() != null && !accountOperation.getPhysicalRepatriationAccount().isActive()) {
+                log.error("ERROR: physical repatriation account is not active");
+                throw new UnprocessableOperationException(ErrorEnum.REPATRIATION_ACCOUNT_NOT_ACTIVE);
+            }
+        }
+    }
+
 
     public Long getNextValTransactionSeq() {
         return transactionRepository.findNextTransactionRefSeq();

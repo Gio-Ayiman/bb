@@ -235,12 +235,26 @@ public class StatusService {
         GimacStatusRequest request = builder.build();
         GimacStatusResponse response = gimacService.getStatus(request).get(0);
 
+        TransactionStatus status = normalizeGimacTransactionStatus(transaction.getIntent(), response.getStatus());
+
         return statusMapper.toTransactionStatusDto(
                 transaction.getOperatorTransactionId(),
-                TransactionStatus.valueOf(response.getStatus()),
+                status,
                 response.getUpdateMessage(),
                 response.getVoucherCode(),
                 transaction.getOperation().equals(TransactionOperation.GIVE_CHANGE) ? response.getAcquirerReference() : response.getIssuerReference());
+    }
+
+    private TransactionStatus normalizeGimacTransactionStatus(String intent, String responseStatus) {
+        if (intent.equals("request_to_pay")) {
+            return switch (responseStatus) {
+                case "FAILED" -> TransactionStatus.FAILED;
+                case "CANCELED" -> TransactionStatus.CANCELED;
+                default -> TransactionStatus.PENDING;
+            };
+        }
+
+        return TransactionStatus.valueOf(responseStatus);
     }
 
     private InternalTransactionStatusDto getStatusWithCredentials(AbstractTransaction transaction) {
