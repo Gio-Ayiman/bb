@@ -48,7 +48,7 @@ public class PVitV1Service {
 
         try {
             String body = restClient.post()
-                    .uri("/api/pvit-secure-full-api-v3.kk")
+                    .uri("/pvit-secure-full-api-v3.kk")
                     .contentType(MediaType.MULTIPART_FORM_DATA)
                     .accept(MediaType.ALL)
                     .body(form)
