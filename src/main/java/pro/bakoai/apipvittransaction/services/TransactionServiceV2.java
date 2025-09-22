@@ -2,6 +2,7 @@ package pro.bakoai.apipvittransaction.services;
 
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
+import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -224,6 +225,7 @@ public class TransactionServiceV2 {
                 .map(t -> t);
     }
 
+    @Transactional
     public AbstractTransaction save(AbstractTransaction transaction) {
         log.info("Saving transaction {}", transaction.getOperatorTransactionId());
 

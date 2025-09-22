@@ -5,6 +5,8 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import pro.bakoai.apipvittransaction.entities.AbstractTransaction;
 import pro.bakoai.apipvittransaction.enums.TransactionOperation;
 import pro.bakoai.apipvittransaction.enums.TransactionStatus;
@@ -32,10 +34,25 @@ public class UpdateTransactionStatusListener {
         if (event.getStatusResponse() != null) {
             transactionDispatcherService.updateTransactionStatus(transaction, event.getStatusResponse());
 
-            publishRepatriationEvent(transaction, event.getStatusResponse().getStatus());
-            eventPublisher.publishEvent(new SendCallbackEvent(this, transaction.getOperatorTransactionId()));
+            if (TransactionSynchronizationManager.isActualTransactionActive()) {
+                TransactionSynchronizationManager.registerSynchronization(
+                        new TransactionSynchronization() {
+                            @Override
+                            public void afterCommit() {
+                                executePostCommitActions(transaction, event.getStatusResponse().getStatus());
+                            }
+                        }
+                );
+            } else {
+                executePostCommitActions(transaction, event.getStatusResponse().getStatus());
+            }
         }
 
+    }
+
+    private void executePostCommitActions(AbstractTransaction transaction, TransactionStatus status) {
+        publishRepatriationEvent(transaction, status);
+        eventPublisher.publishEvent(new SendCallbackEvent(this, transaction.getOperatorTransactionId()));
     }
 
     private void publishRepatriationEvent(AbstractTransaction transaction, TransactionStatus status) {
@@ -53,5 +70,6 @@ public class UpdateTransactionStatusListener {
         } catch (Exception e) {
             log.error("Error on repatriation ", e);
         }
+
     }
 }

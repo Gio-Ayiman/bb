@@ -2,6 +2,7 @@ package pro.bakoai.apipvittransaction.services;
 
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
+import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.ApplicationEventPublisher;
@@ -220,6 +221,7 @@ public class TransactionDispatcherService {
         throw new UnprocessableOperationException(ErrorEnum.TRANSACTION_NOT_FOUND);
     }
 
+//    @Transactional
     public AbstractTransaction updateTransactionStatus(AbstractTransaction transaction, InternalTransactionStatusDto status) {
         transaction.setVoucherReference(status.getVoucherCode());
         transaction.setStatus(status.getStatus());

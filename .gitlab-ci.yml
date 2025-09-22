@@ -15,6 +15,7 @@ stages:
   - build_image_dev
   - build_image_prod
   - build_image_hotfix
+  - build_image_preprod
 
 build_image_dev:
   stage: build_image_dev
@@ -43,7 +44,23 @@ build_image_hotfix:
   stage: build_image_hotfix
   script:
     - VERSION="$(git describe --tags --always || echo $CI_COMMIT_SHORT_SHA)"
-    - docker build -t "$IMAGE_NAME:hotfix-$CI_COMMIT_REF_NAME-$VERSION" .
-    - docker push "$IMAGE_NAME:hotfix-$CI_COMMIT_REF_NAME-$VERSION"
+    - HOTFIX_VERSION="hotfix-${VERSION}"
+    - docker build -t "$IMAGE_NAME:$HOTFIX_VERSION" .
+    - docker tag "$IMAGE_NAME:$HOTFIX_VERSION" "$IMAGE_NAME:hotfix-latest"
+    - docker push "$IMAGE_NAME:$HOTFIX_VERSION"
+    - docker push "$IMAGE_NAME:hotfix-latest"
   only:
-    - /^hotfix\/.*/
+    - hotfix
+
+
+build_image_preprod:
+  stage: build_image_preprod
+  script:
+    - VERSION="$(git describe --tags --always || echo $CI_COMMIT_SHORT_SHA)"
+    - docker build -t "$IMAGE_NAME:$VERSION" .
+    - docker tag "$IMAGE_NAME:$VERSION" "$IMAGE_NAME:preprod-latest"
+    - docker push "$IMAGE_NAME:$VERSION"
+    - docker push "$IMAGE_NAME:preprod-latest"
+  only:
+    - preprod
+
