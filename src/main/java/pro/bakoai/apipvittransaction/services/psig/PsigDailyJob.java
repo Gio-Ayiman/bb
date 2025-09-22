@@ -22,7 +22,7 @@ public class PsigDailyJob {
     private final PsigEndOfDayOrchestrator orchestrator;
 
     @Value("${gimac.bakoai-participant-code}")
-    private final String participantCode;
+    private String participantCode;
 
     public void hourlyJob() {
         try {
