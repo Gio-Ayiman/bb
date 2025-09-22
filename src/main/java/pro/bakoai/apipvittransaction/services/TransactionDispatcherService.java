@@ -121,7 +121,7 @@ public class TransactionDispatcherService {
             transaction.setChecked(Boolean.TRUE);
         }
 
-        if (transaction.getOperation().equals(TransactionOperation.PHYSICAL_PAYMENT) && request.getParticipantCode() == null) {
+        if ((transaction.getOperation().equals(TransactionOperation.PHYSICAL_PAYMENT) && request.getParticipantCode() == null) || accountOperation.getCredentialsClientId() != null) {
             transaction.setMerchantFinalTransaction(Boolean.TRUE);
             transaction.setChecked(Boolean.TRUE);
         }

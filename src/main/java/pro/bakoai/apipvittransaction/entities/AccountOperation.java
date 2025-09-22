@@ -75,6 +75,18 @@ public class AccountOperation {
     @JoinColumn(name = "operator_id", referencedColumnName = "id")
     private Operator operator;
 
+    @Column(name = "CREDENTIALS_CLIENT_ID")
+    private String credentialsClientId;
+
+    @Column(name = "CREDENTIALS_CLIENT_SECRET")
+    private String credentialsClientSecret;
+
+    @Column(name = "CREDENTIALS_CLIENT_PIN")
+    private String credentialsPin;
+
+    @Column(name = "CREDENTIALS_MERCHANT_NUMBER")
+    private String credentialsMerchantNumber;
+
     @Column(name = "ALIAS", length = 6)
     private String alias;
 

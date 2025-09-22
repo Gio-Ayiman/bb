@@ -19,4 +19,5 @@ public class TransactionMoovRequest {
     private String userInformation;
     private String ownerCharge;
     private TransactionOperation transactionType;
+    private String thirdPartyId;
 }

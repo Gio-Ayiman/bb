@@ -21,6 +21,9 @@ import pro.bakoai.apipvittransaction.enums.*;
 import pro.bakoai.apipvittransaction.repositories.TransactionRepository;
 import pro.bakoai.apipvittransaction.services.FeeScheduleService;
 
+import javax.crypto.Cipher;
+import javax.crypto.spec.GCMParameterSpec;
+import javax.crypto.spec.SecretKeySpec;
 import java.io.BufferedWriter;
 import java.io.File;
 import java.io.IOException;
@@ -565,7 +568,7 @@ public class Helper {
         log.info("Current account balance {}", currentAccountBalance);
         log.info("transaction amount {}", transaction.getAmount());
 
-        if (isRepatriationAccountIsMerchant(entityManager, accountOperation)) return;
+        if (isRepatriationAccountIsMerchant(entityManager, accountOperation) || accountOperation.getCredentialsClientId() != null) return;
 
         if (transaction.getOperation().equals(TransactionOperation.GIVE_CHANGE)) {
             if ((transaction.getCharge().equals(TransactionCharge.CUSTOMER) && transaction.getOpCharge().equals(TransactionCharge.CUSTOMER)) && (transaction.getAmount() > currentAccountBalance)) {
@@ -653,6 +656,40 @@ public class Helper {
     public static String getFilePath(LogFile logFile) {
         return logFile.getParentDir() + File.separator + logFile.getSubDir() + File.separator + logFile.getFilePrefix() + "_"
                 + LocalDate.now().format(DateTimeFormatter.ofPattern("ddMMyy")) + "." + logFile.getExt();
+    }
+
+    public static RepatriationStatus repatriationStatusOf(TransactionStatus status) {
+        if (status.equals(TransactionStatus.SUCCESS)) return RepatriationStatus.SUCCESS;
+        else if (status.equals(TransactionStatus.FAILED)) return RepatriationStatus.FAILED;
+        else return RepatriationStatus.AMBIGUOUS;
+    }
+
+    public static String decrypt(String encryptedData, String secretKey) {
+        byte[] keyBytes = secretKey.getBytes(StandardCharsets.UTF_8);
+        byte[] adjustedKey = new byte[32];
+
+        System.arraycopy(keyBytes, 0, adjustedKey, 0, Math.min(keyBytes.length, 32));
+
+        byte[] decodedData = java.util.Base64.getDecoder().decode(encryptedData);
+
+        byte[] iv = new byte[12];
+        System.arraycopy(decodedData, 0, iv, 0, 12);
+
+        byte[] encryptedBytes = new byte[decodedData.length - 12];
+        System.arraycopy(decodedData, 12, encryptedBytes, 0, encryptedBytes.length);
+
+        try {
+            SecretKeySpec keySpec = new SecretKeySpec(adjustedKey, "AES");
+            Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
+            GCMParameterSpec gcmSpec = new GCMParameterSpec(128, iv);
+            cipher.init(Cipher.DECRYPT_MODE, keySpec, gcmSpec);
+
+            byte[] decryptedBytes = cipher.doFinal(encryptedBytes);
+            return new String(decryptedBytes, StandardCharsets.UTF_8);
+        } catch (Exception e) {
+            log.error("Error while decrypting", e);
+            throw new UnprocessableOperationException(ErrorEnum.INTERNAL_SERVER_ERROR);
+        }
     }
 
 

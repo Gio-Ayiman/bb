@@ -6,6 +6,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestClient;
 import pro.bakoai.apipvittransaction.core.utils.Helper;
 import pro.bakoai.apipvittransaction.entities.KYCInternalResponse;
+import pro.bakoai.apipvittransaction.entities.request.AirtelStatusWithCredentialsRequest;
 import pro.bakoai.apipvittransaction.entities.request.CollectionAirtelRequest;
 import pro.bakoai.apipvittransaction.entities.request.DisbursementAirtelRequest;
 import pro.bakoai.apipvittransaction.enums.TransactionOperation;
@@ -70,6 +71,17 @@ public class AirtelService {
                 .body(AirtelStatusResponse.class);
     }
 
+    public AirtelStatusResponse getAirtelStatusWithCredentials(AirtelStatusWithCredentialsRequest request) {
+        String url = (request.getOperation().equals(TransactionOperation.PAYMENT) || request.getOperation().equals(TransactionOperation.PHYSICAL_PAYMENT)) ? "/collection/inquiry" : "/disbursements/inquiry";
+
+        return restClient.post()
+                .uri(url)
+                .body(request)
+                .retrieve()
+                .body(AirtelStatusResponse.class);
+
+    }
+
     public KYCInternalResponse kyc(String phoneNumber, String xCountry, String xCurrency) {
         return  restClient.get()
                 .uri("/account/kyc/{phoneNumber}", phoneNumber)
@@ -96,5 +108,6 @@ public class AirtelService {
 
 
     
+
 
 }

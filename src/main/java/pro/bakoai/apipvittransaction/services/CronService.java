@@ -279,8 +279,6 @@ public class CronService {
 
     public void proceedRepatriationCommission(int limit, String phoneNumber, String type, TransactionOperation operation, String amount) {
         log.info("proceedRepatriationCommission {} {}", phoneNumber, amount);
-
-
     }
 
 
@@ -311,7 +309,8 @@ public class CronService {
     @Transactional
     public void archiveOldTransactionsToHistory(int limitDays) {
         LocalDateTime threshold = LocalDateTime.now().minusDays(limitDays);
-        transactionFinalRepository.archiveTransactionsOlderThan(threshold);
+        int updated = transactionFinalRepository.archiveTransactionsOlderThan(threshold);
+        log.info("Archived {} transactions older than {}", updated, threshold);
     }
 
     public void alertInactiveMerchants(int inactivityDays, int daysToPrevent) {

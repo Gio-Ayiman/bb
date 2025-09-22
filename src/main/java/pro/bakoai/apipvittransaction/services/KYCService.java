@@ -16,6 +16,7 @@ import pro.bakoai.apipvittransaction.enums.SequenceName;
 import pro.bakoai.apipvittransaction.http.entities.KYCMoovResponse;
 import pro.bakoai.apipvittransaction.http.services.AirtelService;
 import pro.bakoai.apipvittransaction.http.services.MoovService;
+import pro.bakoai.apipvittransaction.http.services.PVitV1Service;
 import pro.bakoai.apipvittransaction.mappers.KYCMapper;
 
 import java.math.BigInteger;
@@ -27,6 +28,7 @@ public class KYCService {
     private final AirtelService airtelService;
     private final MoovService moovService;
     private final KYCMapper kycMapper;
+    private final PVitV1Service pvitV1Service;
 
     @PersistenceContext
     private EntityManager entityManager;
@@ -48,12 +50,19 @@ public class KYCService {
                 return kycMapper.toKycResponse(getMoovKyc(Helper.normalizeGabonPhoneNumber(phoneNumber), reference));
             }
             case AIRTEL_MONEY -> {
-                return kycMapper.toKycResponse(getAirtelKyc(phoneNumber, "GABON", "XAF"));
+//                return kycMapper.toKycResponse(getAirtelKyc(phoneNumber, "GABON", "XAF"));
+                return pvitV1Kyc(Helper.denormalizeGabonPhoneNumber(phoneNumber));
             }
 
             default -> throw new UnprocessableOperationException(ErrorEnum.OPERATOR_FEATURE_NOT_IMPLEMENTED);
         }
 
+    }
+
+    private KycResponse pvitV1Kyc(String phoneNumber) {
+        log.info("### KYCService.pvitV1Kyc({})", phoneNumber);
+
+        return pvitV1Service.getAirtelKyc(phoneNumber);
     }
 
     public KYCInternalResponse getAirtelKyc(String msisdn, String country, String currency) {

@@ -9,11 +9,15 @@ import org.springframework.stereotype.Service;
 import pro.bakoai.apipvittransaction.core.exceptions.UnprocessableOperationException;
 import pro.bakoai.apipvittransaction.core.exceptions.enums.ErrorEnum;
 import pro.bakoai.apipvittransaction.core.utils.Helper;
+import pro.bakoai.apipvittransaction.core.utils.PVitEncrypterService;
 import pro.bakoai.apipvittransaction.entities.AbstractTransaction;
 import pro.bakoai.apipvittransaction.entities.ApiSource;
+import pro.bakoai.apipvittransaction.entities.AccountOperation;
 import pro.bakoai.apipvittransaction.entities.Transaction;
 import pro.bakoai.apipvittransaction.entities.TransactionFinal;
 import pro.bakoai.apipvittransaction.entities.dtos.InternalTransactionStatusDto;
+import pro.bakoai.apipvittransaction.entities.request.AirtelStatusWithCredentialsRequest;
+import pro.bakoai.apipvittransaction.enums.Operator;
 import pro.bakoai.apipvittransaction.entities.request.v2.GimacStatusRequest;
 import pro.bakoai.apipvittransaction.entities.request.v2.GimacStatusResponse;
 import pro.bakoai.apipvittransaction.enums.TransactionOperation;
@@ -21,6 +25,7 @@ import pro.bakoai.apipvittransaction.enums.TransactionStatus;
 import pro.bakoai.apipvittransaction.event.MerchantCallbackEvent;
 import pro.bakoai.apipvittransaction.event.TransactionStatusUpdatedEvent;
 import pro.bakoai.apipvittransaction.event.UpdateTransactionStatusEvent;
+import pro.bakoai.apipvittransaction.http.entities.AirtelStatusResponse;
 import pro.bakoai.apipvittransaction.http.services.AirtelService;
 import pro.bakoai.apipvittransaction.http.services.MoovService;
 import pro.bakoai.apipvittransaction.http.services.VisaService;
@@ -33,6 +38,7 @@ import pro.bakoai.apipvittransaction.repositories.TransactionRepository;
 import java.time.LocalDateTime;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 
 @Service
@@ -49,6 +55,7 @@ public class StatusService {
     private final TransactionMapper transactionMapper;
     private final StatusMapper statusMapper;
     private final GimacService gimacService;
+    private final PVitEncrypterService encrypterService;
 
     public void refreshStatus(String operatorTransactionId) {
         log.info("### StatusService.refreshStatus({})", operatorTransactionId);
@@ -125,21 +132,6 @@ public class StatusService {
         }
     }
 
-    @Deprecated
-    private void proceedStatus(AbstractTransaction transaction, TransactionStatus status) {
-        log.info("proceedStatus({}, {})", transaction.getOperatorTransactionId(), status);
-        if (transaction.getOperation().equals(TransactionOperation.GIVE_CHANGE)) {
-            if (transaction.getStatus().equals(TransactionStatus.FAILED) && status.equals(TransactionStatus.SUCCESS)) {
-                //TODO send notification email and whatsapp
-            }
-        }
-
-        if (((transaction.getOperation().equals(TransactionOperation.PAYMENT) || (transaction.getOperation().equals(TransactionOperation.PHYSICAL_PAYMENT)) && !status.equals(TransactionStatus.SUCCESS)))) {
-            eventPublisher.publishEvent(new MerchantCallbackEvent(this, transaction.getOperatorTransactionId()));
-        }
-
-        eventPublisher.publishEvent(new TransactionStatusUpdatedEvent(this, transaction.getOperatorTransactionId(), status, transaction.getSms(), transaction.getRealOperatorTransactionId()));
-    }
 
     private void moveAndDeleteTransaction(Transaction transaction) {
         TransactionFinal transactionFinal = transactionMapper.toTransactionFinal(transaction);
@@ -191,6 +183,10 @@ public class StatusService {
 
     public InternalTransactionStatusDto getTransactionStatus(AbstractTransaction transaction) {
         if (transaction.getApiSource() != null && transaction.getApiSource().equals(ApiSource.GIMAC)) return gimacCheckStatus(transaction);
+
+        if (transaction.getAccountOperation().getCredentialsClientId() != null && transaction.getOperator().equals(Operator.AIRTEL_MONEY)) {
+            return getStatusWithCredentials(transaction);
+        }
 
         switch (transaction.getOperator()) {
             case AIRTEL_MONEY -> {
@@ -245,6 +241,23 @@ public class StatusService {
                 response.getUpdateMessage(),
                 response.getVoucherCode(),
                 transaction.getOperation().equals(TransactionOperation.GIVE_CHANGE) ? response.getAcquirerReference() : response.getIssuerReference());
+    }
+
+    private InternalTransactionStatusDto getStatusWithCredentials(AbstractTransaction transaction) {
+        log.info("get status with credentials for transaction {}", transaction.getOperatorTransactionId());
+
+        AccountOperation account = transaction.getAccountOperation();
+
+        if (Objects.requireNonNull(transaction.getOperator()) == Operator.AIRTEL_MONEY) {
+            String clientId = encrypterService.decryptString(account.getCredentialsClientId());
+            String clientSecret = encrypterService.decryptString(account.getCredentialsClientSecret());
+            AirtelStatusWithCredentialsRequest request = statusMapper.toAirtelStatusWithCredentials(transaction, clientId, clientSecret);
+            AirtelStatusResponse response = airtelService.getAirtelStatusWithCredentials(request);
+            return statusMapper.toTransactionStatusDto(response);
+        }
+
+        log.error("No get status with credentials for transaction {}", transaction.getOperatorTransactionId());
+        throw new UnprocessableOperationException(ErrorEnum.OPERATOR_FEATURE_NOT_IMPLEMENTED);
     }
 
     public void proceedStatusV2(AbstractTransaction transaction, InternalTransactionStatusDto status) {

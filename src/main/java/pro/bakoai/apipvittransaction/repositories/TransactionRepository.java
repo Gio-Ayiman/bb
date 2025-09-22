@@ -7,6 +7,7 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 import pro.bakoai.apipvittransaction.entities.AccountOperation;
 import pro.bakoai.apipvittransaction.entities.Transaction;
+import pro.bakoai.apipvittransaction.entities.TransactionFinal;
 import pro.bakoai.apipvittransaction.enums.Operator;
 import pro.bakoai.apipvittransaction.enums.TransactionOperation;
 import pro.bakoai.apipvittransaction.enums.TransactionStatus;
@@ -21,6 +22,7 @@ public interface TransactionRepository extends JpaRepository<Transaction, Long> 
     Optional<Transaction> findByTransactionId(String transactionId);
 
     Optional<Transaction> findByTransactionIdAndAccountOperationMerchantIdAndOperation(String transactionId, Long merchantId, TransactionOperation operation);
+    Optional<Transaction> findByTransactionIdAndAccountOperation_Merchant_IdAndOperation(String transactionId, Long merchantId, TransactionOperation operation);
 
     Optional<Transaction> findByOperatorTransactionId(String transactionRef);
 
@@ -89,4 +91,14 @@ public interface TransactionRepository extends JpaRepository<Transaction, Long> 
     Optional<Transaction> findByPurchaseReference(String purchaseReference);
 
     Optional<Transaction> findByVoucherReference(String voucherCode);
+
+    @Query("SELECT t FROM Transaction t " +
+            "WHERE t.transactionId = :transactionId " +
+            "AND t.accountOperation.merchant.id = :merchantId " +
+            "AND t.operation = :operation")
+    Optional<Transaction> findByTransactionIdAndMerchantAndOperation(
+            @Param("transactionId") String transactionId,
+            @Param("merchantId") Long merchantId,
+            @Param("operation") TransactionOperation operation
+    );
 }

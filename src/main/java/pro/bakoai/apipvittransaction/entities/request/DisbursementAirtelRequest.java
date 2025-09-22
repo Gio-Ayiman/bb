@@ -21,4 +21,7 @@ public class DisbursementAirtelRequest {
     private Double amount;
 
     private String type;
+    private String clientId;
+    private String clientSecret;
+    private String pin;
 }

@@ -14,6 +14,7 @@ import pro.bakoai.apipvittransaction.core.exceptions.UnprocessableOperationExcep
 import pro.bakoai.apipvittransaction.core.exceptions.enums.ErrorEnum;
 import pro.bakoai.apipvittransaction.core.utils.Const;
 import pro.bakoai.apipvittransaction.core.utils.Helper;
+import pro.bakoai.apipvittransaction.core.utils.PVitEncrypterService;
 import pro.bakoai.apipvittransaction.entities.*;
 import pro.bakoai.apipvittransaction.entities.request.CollectionAirtelRequest;
 import pro.bakoai.apipvittransaction.entities.request.DisbursementAirtelRequest;
@@ -56,9 +57,14 @@ public class TransactionServiceV2 {
     @Value("${gimac.bakoai-wallet-target}")
     private String gimacWalletDestination;
 
+    private final PVitEncrypterService encrypterService;
 
     @PersistenceContext
     private EntityManager entityManager;
+
+    @Value("${application.encryption-key}")
+    private String encryptionKey;
+
 
 
     public Object processAirtelTransaction(Transaction transaction) {
@@ -82,20 +88,25 @@ public class TransactionServiceV2 {
 
     public Object processMoovTransaction(Transaction transaction) {
         Transaction saved = transactionRepository.save(transaction);
-        TransactionMoovRequest transactionMoovRequest = transactionMapper.toMoovTransactionRequest(saved);
         AccountOperation accountOperation = saved.getAccountOperation();
+        TransactionMoovRequest transactionMoovRequest = transactionMapper.toMoovTransactionRequest(saved);
 
-        if (Helper.isRepatriationAccountIsMerchant(entityManager, accountOperation) || transaction.getOperation().equals(TransactionOperation.PHYSICAL_PAYMENT)) {
-            String phoneNumber = Helper.normalizeGabonPhoneNumber(
-                    transaction.getOperation().equals(TransactionOperation.PHYSICAL_PAYMENT) ?
-                            Helper.getPhoneNumberOfRepatriationAccountFromOperationAccountForPhysicalRepatriation(accountOperation) :
-                            Helper.getPhoneNumberOfRepatriationAccountFromOperationAccount(accountOperation)
-            );
-            log.info("### MOOV MARCHAND REPATRIATION ({}, {})", phoneNumber, saved.getMsisdn());
-            transactionMoovRequest = transactionMapper.toMoovTransactionRequest(saved, phoneNumber);
-            saved = transactionRepository.save(saved);
+        if (accountOperation.getCredentialsClientId() != null && accountOperation.getCredentialsMerchantNumber() != null) {
+            String thirdPartyId = encrypterService.decryptString(accountOperation.getCredentialsClientId());
+            transactionMoovRequest.setThirdPartyId(thirdPartyId);
+            transactionMoovRequest.setMerchantPhoneNumber(Helper.normalizeGabonPhoneNumber(accountOperation.getCredentialsMerchantNumber()));
+        } else {
+            if (Helper.isRepatriationAccountIsMerchant(entityManager, accountOperation) || transaction.getOperation().equals(TransactionOperation.PHYSICAL_PAYMENT)) {
+                String phoneNumber = Helper.normalizeGabonPhoneNumber(
+                        transaction.getOperation().equals(TransactionOperation.PHYSICAL_PAYMENT) ?
+                                Helper.getPhoneNumberOfRepatriationAccountFromOperationAccountForPhysicalRepatriation(accountOperation) :
+                                Helper.getPhoneNumberOfRepatriationAccountFromOperationAccount(accountOperation)
+                );
+                log.info("### MOOV MARCHAND REPATRIATION ({}, {})", phoneNumber, saved.getMsisdn());
+                transactionMoovRequest = transactionMapper.toMoovTransactionRequest(saved, phoneNumber);
+                saved = transactionRepository.save(saved);
+            }
         }
-
 
         transactionMoovRequest.setCurrency(Const.XAF_CURRENCY);
 
@@ -120,6 +131,17 @@ public class TransactionServiceV2 {
 
         DisbursementAirtelRequest disbursementRequest = transactionMapper.toDisbursementAirtelRequest(transaction);
 
+        AccountOperation account = transaction.getAccountOperation();
+        if (account.getCredentialsClientId() != null && account.getCredentialsClientSecret() != null && account.getCredentialsPin() != null) {
+            String clientId = encrypterService.decryptString(account.getCredentialsClientId());
+            String clientSecret = encrypterService.decryptString(account.getCredentialsClientSecret());
+            String pin = encrypterService.decryptString(account.getCredentialsPin());
+
+            disbursementRequest.setClientId(clientId);
+            disbursementRequest.setClientSecret(clientSecret);
+            disbursementRequest.setPin(pin);
+        }
+
         DisbursementResponse response = airtelService.disbursement(disbursementRequest, transaction.getCountry(), transaction.getCurrency());
 
 
@@ -139,6 +161,17 @@ public class TransactionServiceV2 {
 
     private Object paymentTransaction(Transaction transaction) {
         CollectionAirtelRequest collectionRequest = transactionMapper.toCollectionAirtelRequest(transaction);
+
+        AccountOperation account = transaction.getAccountOperation();
+
+        if (account.getCredentialsClientId() != null && account.getCredentialsClientSecret() != null) {
+            String clientId = encrypterService.decryptString(account.getCredentialsClientId());
+            String clientSecret = encrypterService.decryptString(account.getCredentialsClientSecret());
+
+            collectionRequest.setClientId(clientId);
+            collectionRequest.setClientSecret(clientSecret);
+        }
+
         CollectionResponse response = airtelService.collection(collectionRequest, transaction.getCountry(), transaction.getCurrency());
         int code = 200;
 
@@ -179,11 +212,13 @@ public class TransactionServiceV2 {
         return airtelService.disbursement(request, request.getXCountry(), request.getCurrency());
     }
 
+    @Transactional
     public void updateTransactionOnCallbackResponse(CallbackResponse callbackResponse) {
         log.info("updateTransactionOnCallbackResponse {}", callbackResponse);
 
         Optional<Transaction> transaction = transactionRepository.findByOperatorTransactionId(callbackResponse.getTransactionId());
         if (transaction.isPresent()) {
+            log.info("{} founded in event", transaction.get().getOperatorTransactionId());
             transaction.get().setMerchantResponseCode(callbackResponse.getResponseCode());
             transactionRepository.save(transaction.get());
             return;
@@ -191,6 +226,7 @@ public class TransactionServiceV2 {
 
         Optional<TransactionFinal> transactionFinal = transactionFinalRepository.findByOperatorTransactionId(callbackResponse.getTransactionId());
         transactionFinal.ifPresent(trans -> {
+            log.info("{} founded in final", trans.getOperatorTransactionId());
             trans.setMerchantResponseCode(callbackResponse.getResponseCode());
             transactionFinalRepository.save(trans);
         });
