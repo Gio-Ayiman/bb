@@ -48,7 +48,7 @@ public class PVitV1Service {
 
         try {
             String body = restClient.post()
-                    .uri("/api/pvit-secure-full-api-v3.kk")
+                    .uri("/pvit-secure-full-api-v3.kk")
                     .contentType(MediaType.MULTIPART_FORM_DATA)
                     .accept(MediaType.ALL)
                     .body(form)
@@ -66,15 +66,20 @@ public class PVitV1Service {
                 throw new IllegalStateException("La passerelle a renvoyé une page HTML au lieu d’un XML KYC.");
             }
 
-            // Certaines passerelles renvoient des entêtes/textes avec BOM/whitespaces
             String sanitized = body.strip();
 
             PvitKycXmlResponse xml = xmlMapper.readValue(sanitized.getBytes(StandardCharsets.UTF_8), PvitKycXmlResponse.class);
 
-            String fullName = Stream.of(xml.getNom(), xml.getPrenoms())
-                    .filter(StringUtils::hasText)
-                    .map(String::trim)
-                    .collect(Collectors.joining(" ")).trim();
+            String fullName;
+
+            if ((xml.getNom() == null || xml.getNom().isEmpty()) && (xml.getPrenoms() == null || xml.getPrenoms().isEmpty())) {
+                fullName = "NO NAME";
+            } else {
+                fullName = Stream.of(xml.getNom(), xml.getPrenoms())
+                        .filter(StringUtils::hasText)
+                        .map(String::trim)
+                        .collect(Collectors.joining(" ")).trim();
+            }
 
             boolean isActive = "200".equalsIgnoreCase(String.valueOf(xml.getStatut()).trim());
 
