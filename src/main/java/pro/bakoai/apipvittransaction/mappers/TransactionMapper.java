@@ -164,7 +164,7 @@ public class TransactionMapper {
             }
 
             if (!response.getStatus().getIsSuccess() && response.getStatus().getStatus().equals(TransactionStatus.FAILED)) {
-                giveChangeMessage = String.format(Message.GIVE_CHANGE_PAYMENT_FAILED, reference);
+                giveChangeMessage = String.format(Message.GIVE_CHANGE_FAILED, reference);
                 status = TransactionStatus.FAILED;
             }
 
