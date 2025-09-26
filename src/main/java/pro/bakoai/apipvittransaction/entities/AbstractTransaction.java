@@ -18,7 +18,7 @@ import java.time.LocalDateTime;
 @ToString
 public abstract class AbstractTransaction {
     @Id
-    @GeneratedValue(strategy = GenerationType.AUTO)
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     protected Long id;
 
     @CreationTimestamp
