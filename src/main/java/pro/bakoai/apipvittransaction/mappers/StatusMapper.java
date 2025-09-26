@@ -7,6 +7,7 @@ import pro.bakoai.apipvittransaction.entities.StatusResponse;
 import pro.bakoai.apipvittransaction.entities.dtos.InternalTransactionStatusDto;
 import pro.bakoai.apipvittransaction.entities.request.AirtelStatusWithCredentialsRequest;
 import pro.bakoai.apipvittransaction.entities.request.OrabankStatusResponse;
+import pro.bakoai.apipvittransaction.entities.request.v2.GimacStatusResponse;
 import pro.bakoai.apipvittransaction.enums.TransactionStatus;
 import pro.bakoai.apipvittransaction.http.entities.AirtelStatusResponse;
 
@@ -57,6 +58,19 @@ public class StatusMapper {
                 .clientId(clientId)
                 .clientSecret(clientSecret)
                 .type("B2C")
+                .build();
+    }
+
+    public InternalTransactionStatusDto toTransactionStatusDto(String operatorReference, TransactionStatus status, String message, String voucherCode, String realReferenceId) {
+        if (status == null) return null;
+
+        return InternalTransactionStatusDto.builder()
+                .transactionId(operatorReference)
+                .message(message)
+                .status(status)
+                .realReferenceId(realReferenceId)
+                .voucherCode(voucherCode)
+                .apiSource("GIMAC")
                 .build();
     }
 }

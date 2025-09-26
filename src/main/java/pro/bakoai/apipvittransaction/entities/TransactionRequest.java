@@ -102,4 +102,9 @@ public class TransactionRequest extends BaseEntityIdDto {
 
     @Schema(description = "Transaction callback content type", example = "application/json")
     private String transCallbackContentType;
+
+
+    private String participantCode;
+
+    private String identifierType;
 }

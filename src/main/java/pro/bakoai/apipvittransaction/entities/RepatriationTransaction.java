@@ -65,4 +65,7 @@ public class RepatriationTransaction {
 
     @Column(name = "CHECKED")
     private boolean checked;
+
+    @Column(name = "OPERATOR_MESSAGE")
+    private String operatorMessage;
 }

@@ -5,7 +5,6 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
-import pro.bakoai.apipvittransaction.enums.TransactionOperation;
 import pro.bakoai.apipvittransaction.services.CronService;
 
 @RestController
@@ -65,8 +64,8 @@ public class CronResource {
     }
 
     @GetMapping("lock-merchant")
-    public String lockMerchant() {
-        cronService.lockMerchant();
+    public String lockMerchant(@RequestParam int days) {
+        cronService.lockMerchant(days);
         return "Merchants lock processing ... ";
     }
 
@@ -80,6 +79,37 @@ public class CronResource {
     public String archiveToHistory(@RequestParam int limitDays) {
         cronService.archiveOldTransactionsToHistory(limitDays);
         return "Archive transactions processing ... ";
+    }
+
+    public String alertInactiveMerchants(@RequestParam int monthToLock, @RequestParam int daysToPrevent) {
+        cronService.alertInactiveMerchants(monthToLock, daysToPrevent);
+        return "Merchants alert inactive processing ... ";
+    }
+
+    @GetMapping("merchants/warning-alerts")
+    public String sendWarning(@RequestParam int inactivityDays, @RequestParam int daysBeforeDeactivation) {
+        cronService.alertInactiveMerchants(inactivityDays, daysBeforeDeactivation);
+        return "Merchants alert inactive processing ... ";
+    }
+
+    @GetMapping("merchants/final-warning-alerts")
+    public String sendFinalWarnings(@RequestParam int inactivityDays,
+                                                  @RequestParam int fromDaysBeforeDeactivation,
+                                                  @RequestParam int toDaysBeforeDeactivation) {
+        cronService.sendFinalInactiveMerchants(inactivityDays, fromDaysBeforeDeactivation, toDaysBeforeDeactivation);
+        return "Merchants final alert inactive processing ... ";
+    }
+
+    @GetMapping("psig/download")
+    public String getPsigFile() {
+        cronService.downloadPsigFile();
+        return "Psig Download processing ... ";
+    }
+
+    @GetMapping("psig/reconcile")
+    public String reconcilePsigFile() {
+        cronService.reconcilePsigFile();
+        return "Psig Reconcile processing ... ";
     }
 
 }

@@ -7,16 +7,18 @@ import pro.bakoai.apipvittransaction.entities.*;
 import pro.bakoai.apipvittransaction.entities.request.CollectionAirtelRequest;
 import pro.bakoai.apipvittransaction.entities.request.DisbursementAirtelRequest;
 import pro.bakoai.apipvittransaction.entities.request.MerchantRequest;
+import pro.bakoai.apipvittransaction.entities.request.v2.GimacAccount;
+import pro.bakoai.apipvittransaction.entities.request.v2.GimacTransactionRequest;
+import pro.bakoai.apipvittransaction.enums.*;
 import pro.bakoai.apipvittransaction.enums.Operator;
-import pro.bakoai.apipvittransaction.enums.TransactionCharge;
-import pro.bakoai.apipvittransaction.enums.TransactionOperation;
-import pro.bakoai.apipvittransaction.enums.TransactionStatus;
 import pro.bakoai.apipvittransaction.http.entities.GenericResponse;
 import pro.bakoai.apipvittransaction.http.entities.TransactionVisaRequest;
 import pro.bakoai.apipvittransaction.http.entities.request.TransactionMoovRequest;
 import pro.bakoai.apipvittransaction.http.entities.response.TransactionMoovResponse;
 
 import java.time.LocalDateTime;
+import java.time.ZoneId;
+import java.util.List;
 import java.util.Optional;
 
 @Component
@@ -162,7 +164,7 @@ public class TransactionMapper {
             }
 
             if (!response.getStatus().getIsSuccess() && response.getStatus().getStatus().equals(TransactionStatus.FAILED)) {
-                giveChangeMessage = String.format(Message.GIVE_CHANGE_PAYMENT_FAILED, reference);
+                giveChangeMessage = String.format(Message.GIVE_CHANGE_FAILED, reference);
                 status = TransactionStatus.FAILED;
             }
 
@@ -503,6 +505,7 @@ public class TransactionMapper {
                 .build();
     }
 
+
     public TransactionStatusResponse toTransactionStatusResponse(AbstractTransaction transaction) {
         return TransactionStatusResponse.builder()
                 .date(transaction.getCreatedAt())
@@ -518,18 +521,6 @@ public class TransactionMapper {
                 .build();
     }
 
-
-    private Operator switchOperator(Operator operator) {
-        return switch (operator) {
-            case AIRTEL_MONEY -> Operator.AIRTEL_MONEY;
-            case MOOV_MONEY -> Operator.MOOV_MONEY;
-            case VISA_MASTERCARD -> Operator.VISA_MASTERCARD;
-            case PAYPAL -> Operator.PAYPAL;
-            case UBA -> Operator.UBA;
-            case UNKNOWN -> Operator.UNKNOWN;
-        };
-    }
-
     public TransactionVisaRequest toTransactionVisa(TransactionUrl transactionUrl) {
         return TransactionVisaRequest.builder()
                 .firstName("BAKOAI")
@@ -538,6 +529,63 @@ public class TransactionMapper {
                 .redirectUrl(transactionUrl.getRedirectionUrl())
                 .amount(transactionUrl.getAmountSentToOperator())
                 .currency("XAF")
+                .build();
+    }
+
+    public GimacTransactionRequest toGimacRequest(Transaction transaction, String participantCode, String identifierType, String purchaseReference, String sourceMode, String source, String account) {
+
+        GimacAccount sourceAccount = null;
+        GimacAccount targetAccount = null;
+
+        String walletSource =  null;
+        String walletTarget = null;
+
+        if (transaction.getOperation().equals(TransactionOperation.PAYMENT) || transaction.getOperation().equals(TransactionOperation.PHYSICAL_PAYMENT) ) {
+            if (identifierType.equals("ACCOUNT")) {
+                sourceAccount = new GimacAccount();
+                sourceAccount.setIdentifier(transaction.getMsisdn());
+                sourceAccount.setType(identifierType);
+            } else {
+                walletSource = account;
+                walletTarget = transaction.getMsisdn();
+            }
+
+        }
+
+        if (transaction.getOperation().equals(TransactionOperation.GIVE_CHANGE)) {
+            if (sourceMode.equals(GimacKey.WALLET.name())) {
+                walletSource = source;
+            } else {
+                sourceAccount = new GimacAccount();
+                sourceAccount.setIdentifier(source);
+                sourceAccount.setType(GimacKey.ACCOUNT.name());
+            }
+
+            if (identifierType.equals("ACCOUNT")) {
+                targetAccount = new GimacAccount();
+                targetAccount.setIdentifier(transaction.getMsisdn());
+                targetAccount.setType(identifierType);
+            } else {
+                walletTarget = transaction.getMsisdn();
+            }
+        }
+
+        return GimacTransactionRequest.builder()
+                .transactionDate(transaction.getTransactionDate()
+                        .atZone(ZoneId.systemDefault())
+                        .toInstant()
+                        .toEpochMilli())
+                .amount(transaction.getAmount())
+                .info(transaction.getFreeInfo())
+                .currency("950")
+                .reference(transaction.getOperatorTransactionId())
+                .purchaseReference(purchaseReference)
+                .operator(participantCode)
+                .source(walletSource)
+                .destination(walletTarget)
+                .sourceAccounts(sourceAccount != null ? List.of(sourceAccount) : null)
+                .destinationAccounts(targetAccount != null ? List.of(targetAccount) : null)
+                .expiresIn(0)
                 .build();
     }
 }

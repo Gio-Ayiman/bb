@@ -46,7 +46,7 @@ public class CommonTransactionService {
         return accountOperationService.getOneByCode(request.getTransAccountOperation());
     }
 
-    public Transaction createTransactionFromRequest(TransactionRequest request, AccountOperation accountOperation) {
+    public Transaction createTransactionFromRequest(TransactionRequest request, AccountOperation accountOperation, ApiSource apiSource) {
 
 //        Double signedAmount = request.getTransOperation().equals(TransactionOperation.GIVE_CHANGE) ? -request.getTransAmount() : request.getTransAmount();
 
@@ -77,23 +77,24 @@ public class CommonTransactionService {
                 .callbackContentType(request.getTransCallbackContentType())
                 .accountOperation(accountOperation)
                 .transactionDate(LocalDateTime.now())
+                .apiSource(apiSource)
                 .build();
     }
 
     public Double calculateFees(Transaction transaction, AccountOperation accountOperation) {
-        return feeScheduleService.feesCalculationV2(accountOperation, transaction.getOperation(), transaction.getOperator(), Math.abs(transaction.getAmount()));
+        return feeScheduleService.feesCalculationV2(accountOperation, transaction.getOperation(), transaction.getOperator().name(), Math.abs(transaction.getAmount()));
     }
 
     public Double calculateFees(Transaction transaction) {
-        return feeScheduleService.feesCalculationV2(transaction.getAccountOperation(), transaction.getOperation(), transaction.getOperator(), transaction.getAmount());
+        return feeScheduleService.feesCalculationV2(transaction.getAccountOperation(), transaction.getOperation(), transaction.getOperator().name(), transaction.getAmount());
     }
 
     public Double calculateOperatorFees(Transaction transaction) {
-        return feeScheduleService.operatorFeesScheduleCalculation(transaction.getOperation(), transaction.getOperator(), transaction.getAmount());
+        return feeScheduleService.operatorFeesScheduleCalculation(transaction.getOperation(), transaction.getOperator().name(), transaction.getAmount());
     }
 
-    public Double getMinAmount(Operator operatorCode) {
-        return feeScheduleService.getMin(operatorCode.name());
+    public Double getMinAmount(String operatorCode) {
+        return feeScheduleService.getMin(operatorCode);
     }
 
     public TransactionTest toTransactionTest(AbstractTransaction transaction) {
@@ -220,5 +221,9 @@ public class CommonTransactionService {
 
     public Optional<Transaction> findTransactionByUrlKey(String urlKey) {
         return transactionRepository.findByUrlKey(urlKey);
+    }
+
+    public AccountOperation getAccountByCode(String code) {
+        return accountOperationService.getOneByCode(code);
     }
 }

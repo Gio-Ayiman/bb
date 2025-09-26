@@ -40,4 +40,15 @@ public class Merchant {
     @OneToMany(mappedBy = "merchant")
     private List<AccountOperation> accountOperations;
 
+    @OneToOne
+    @JoinColumn(name = "OWNER_ID", referencedColumnName = "ID")
+    private User owner;
+
+    @Column(name = "LAST_WARNING_SENT_AT")
+    private LocalDateTime lastWarningSentAt;
+
+
+    @ManyToOne
+    @JoinColumn(name = "CITY_ID", referencedColumnName = "ID")
+    private City city;
 }

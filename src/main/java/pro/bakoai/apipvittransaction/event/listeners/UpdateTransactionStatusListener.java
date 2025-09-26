@@ -71,5 +71,6 @@ public class UpdateTransactionStatusListener {
         } catch (Exception e) {
             log.error("Error on repatriation ", e);
         }
+
     }
 }

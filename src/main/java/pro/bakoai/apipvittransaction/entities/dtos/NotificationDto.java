@@ -7,6 +7,7 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import java.io.File;
 import java.util.List;
 
 @Data
@@ -21,4 +22,6 @@ public class NotificationDto {
     @JsonProperty(value = "canalkey")
     private String channel;
     private String title;
+    private List<File> attachments;
 }
+

@@ -8,4 +8,5 @@ import java.util.Optional;
 @Repository
 public interface OperatorRepository extends JpaRepository<Operator, Long> {
     Optional<Operator> findByCode(String slug);
+    Optional<Operator> findByParticipantCode(String code);
 }

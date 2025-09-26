@@ -88,6 +88,10 @@ public interface TransactionRepository extends JpaRepository<Transaction, Long> 
     @Query("SELECT COALESCE(SUM(t.amountReversed), 0) FROM Transaction t WHERE t.accountOperation = :accountOperation AND t.status != 'FAILED' AND t.checked = false AND t.operation = 'GIVE_CHANGE' AND t.merchantFinalTransaction = false ")
     Double sumUnchecked(@Param("accountOperation") AccountOperation accountOperation);
 
+    Optional<Transaction> findByPurchaseReference(String purchaseReference);
+
+    Optional<Transaction> findByVoucherReference(String voucherCode);
+
     @Query("SELECT t FROM Transaction t " +
             "WHERE t.transactionId = :transactionId " +
             "AND t.accountOperation.merchant.id = :merchantId " +

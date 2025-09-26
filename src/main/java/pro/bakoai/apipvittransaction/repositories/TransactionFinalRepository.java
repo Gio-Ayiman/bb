@@ -6,6 +6,7 @@ import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
+import pro.bakoai.apipvittransaction.entities.ApiSource;
 import pro.bakoai.apipvittransaction.entities.TransactionFinal;
 import pro.bakoai.apipvittransaction.enums.Operator;
 import pro.bakoai.apipvittransaction.enums.TransactionOperation;
@@ -44,6 +45,16 @@ public interface TransactionFinalRepository extends JpaRepository<TransactionFin
     @Query("UPDATE TransactionFinal t SET t.archivedHistory = true WHERE t.transactionDate < :threshold AND t.archivedHistory = false")
     int archiveTransactionsOlderThan(@Param("threshold") LocalDateTime threshold);
 
+    Optional<TransactionFinal> findByPurchaseReference(String transactionId);
+
+    List<TransactionFinal> findAllByTransactionDateBetweenAndApiSourceAndStatus(LocalDateTime start, LocalDateTime end, ApiSource apiSource, TransactionStatus status);
+
+
+    @Query("""
+    SELECT t FROM TransactionFinal t
+    WHERE t.status = :status AND t.transactionDate BETWEEN :from AND :to AND t.apiSource = :apiSource
+  """)
+    List<TransactionFinal> findAllByStatusAndDateBetween(TransactionStatus status, LocalDateTime from, LocalDateTime to, ApiSource apiSource);
     Optional<TransactionFinal> findByTransactionIdAndAccountOperation_Merchant_IdAndOperation(String transactionId, Long merchantId, TransactionOperation operation);
 
     @Query("SELECT t FROM TransactionFinal t " +

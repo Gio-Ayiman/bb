@@ -12,6 +12,7 @@ public class ApplicationProperties {
     private String airtelBasePath;
     private String visaBasePath;
     private String moovBasePath;
+    private String gimacBasePath;
     private int transactionFailedCode;
     private int transactionSuccessCode;
     private String bomBasePath;

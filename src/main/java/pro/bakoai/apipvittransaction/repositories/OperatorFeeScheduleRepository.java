@@ -5,6 +5,6 @@ import pro.bakoai.apipvittransaction.entities.OperatorFeeSchedule;
 
 import java.util.List;
 @Repository
-public interface OperatorFeeScheduleRepository extends FeeScheduleRepository<OperatorFeeSchedule>{
+public interface OperatorFeeScheduleRepository extends SuperFeeScheduleRepository<OperatorFeeSchedule> {
     List<OperatorFeeSchedule> findAllByOperatorCodeAndTypeTransactionCode(String operatorCode, String typeTransactionCode);
 }

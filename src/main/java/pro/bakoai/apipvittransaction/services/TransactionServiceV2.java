@@ -9,6 +9,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import pro.bakoai.apipvittransaction.consts.Message;
+import pro.bakoai.apipvittransaction.core.exceptions.GimacException;
 import pro.bakoai.apipvittransaction.core.exceptions.UnprocessableOperationException;
 import pro.bakoai.apipvittransaction.core.exceptions.enums.ErrorEnum;
 import pro.bakoai.apipvittransaction.core.utils.Const;
@@ -17,17 +18,23 @@ import pro.bakoai.apipvittransaction.core.utils.PVitEncrypterService;
 import pro.bakoai.apipvittransaction.entities.*;
 import pro.bakoai.apipvittransaction.entities.request.CollectionAirtelRequest;
 import pro.bakoai.apipvittransaction.entities.request.DisbursementAirtelRequest;
-import pro.bakoai.apipvittransaction.enums.*;
-import pro.bakoai.apipvittransaction.enums.Operator;
-import pro.bakoai.apipvittransaction.event.UpdateAccountCommissionBalanceEvent;
-import pro.bakoai.apipvittransaction.event.UpdateBalanceEvent;
+import pro.bakoai.apipvittransaction.entities.request.v2.GimacInstantResponse;
+import pro.bakoai.apipvittransaction.entities.request.v2.GimacRequest;
+import pro.bakoai.apipvittransaction.entities.request.v2.GimacResponseCallback;
+import pro.bakoai.apipvittransaction.entities.request.v2.GimacTransactionRequest;
+import pro.bakoai.apipvittransaction.enums.GimacKey;
+import pro.bakoai.apipvittransaction.enums.TransactionOperation;
+import pro.bakoai.apipvittransaction.enums.TransactionStatus;
+import pro.bakoai.apipvittransaction.event.SendCallbackEvent;
 import pro.bakoai.apipvittransaction.http.entities.CollectionResponse;
 import pro.bakoai.apipvittransaction.http.entities.DisbursementResponse;
 import pro.bakoai.apipvittransaction.http.entities.request.TransactionMoovRequest;
 import pro.bakoai.apipvittransaction.http.entities.response.TransactionMoovResponse;
 import pro.bakoai.apipvittransaction.http.services.AirtelService;
 import pro.bakoai.apipvittransaction.http.services.MoovService;
+import pro.bakoai.apipvittransaction.http.services.v2.GimacService;
 import pro.bakoai.apipvittransaction.mappers.TransactionMapper;
+import pro.bakoai.apipvittransaction.repositories.GimacConfigRepository;
 import pro.bakoai.apipvittransaction.repositories.TransactionFinalRepository;
 import pro.bakoai.apipvittransaction.repositories.TransactionRepository;
 
@@ -44,6 +51,12 @@ public class TransactionServiceV2 {
     private final AirtelService airtelService;
     private final MoovService moovService;
     private final TransactionFinalRepository transactionFinalRepository;
+    private final GimacService gimacService;
+    private final GimacConfigRepository gimacConfigRepository;
+
+    @Value("${gimac.bakoai-wallet-target}")
+    private String gimacWalletDestination;
+
     private final PVitEncrypterService encrypterService;
 
     @PersistenceContext
@@ -106,6 +119,7 @@ public class TransactionServiceV2 {
             saved.setSms(response.getMessage());
             saved.setRealOperatorTransactionId(response.getTransactionId());
             saved = transactionRepository.save(saved);
+
         }
 
         String message = getMessage(saved, response);
@@ -139,6 +153,7 @@ public class TransactionServiceV2 {
         transaction.setSms(response.getStatus().getMessage());
 
         Transaction updatedTransaction = transactionRepository.save(transaction);
+
 
         return transactionMapper.toTransactionResponse(response, updatedTransaction.getOperationAccount(), updatedTransaction.getTransactionId(),
                 updatedTransaction.getOperatorTransactionId(), updatedTransaction.getOperator(), TransactionOperation.GIVE_CHANGE, response.getStatus().getIsSuccess() ? 200 : 400);
@@ -177,7 +192,7 @@ public class TransactionServiceV2 {
 
         if (transaction.getOperation().equals(TransactionOperation.GIVE_CHANGE)) {
             message = response.getStatus().equals("SUCCESS") ? (response.getMessage() != null ? response.getMessage() : String.format(Message.GIVE_CHANGE_PAYMENT_SUCCESSFUL, transaction.getTransactionId())) :
-                    String.format(Message.GIVE_CHANGE_PAYMENT_FAILED, transaction.getTransactionId());
+                    String.format(Message.GIVE_CHANGE_FAILED, transaction.getTransactionId());
         }
 
         return message;
@@ -232,6 +247,20 @@ public class TransactionServiceV2 {
                 .map(t -> t);
     }
 
+    public Optional<AbstractTransaction> findByPurchaseReference(String transactionId) {
+        log.info("findByPurchaseReference {}", transactionId);
+
+        Optional<AbstractTransaction> transaction = transactionRepository.findByPurchaseReference(transactionId)
+                .map(t -> t);
+
+        if (transaction.isPresent()) {
+            return transaction;
+        }
+
+        return transactionFinalRepository.findByPurchaseReference(transactionId)
+                .map(t -> t);
+    }
+
     @Transactional
     public AbstractTransaction save(AbstractTransaction transaction) {
         log.info("Saving transaction {}", transaction.getOperatorTransactionId());
@@ -247,4 +276,130 @@ public class TransactionServiceV2 {
         return null;
     }
 
+    public Object processGimacTransaction(Transaction transaction, String participantCode, String identifierType) {
+        String account  = gimacConfigRepository.findByKey(GimacKey.ACCOUNT.name())
+                .orElseThrow( () -> {
+                    log.error("Gimac key {} not found", GimacKey.ACCOUNT.name());
+                    return new UnprocessableOperationException(ErrorEnum.INTERNAL_SERVER_ERROR);
+                }).getValue();
+
+        String sourceMode = gimacConfigRepository.findByKey(GimacKey.SOURCE_MODE.name())
+                .orElseThrow( () -> {
+                    log.error("Gimac key {} not found", GimacKey.SOURCE_MODE.name());
+                    return new UnprocessableOperationException(ErrorEnum.INTERNAL_SERVER_ERROR);
+                }).getValue();
+
+        String source = sourceMode.equals(GimacKey.WALLET.name()) ?
+                gimacConfigRepository.findByKey(GimacKey.WALLET.name())
+                        .orElseThrow( () -> {
+                            log.error("Gimac key {} not found", GimacKey.WALLET.name());
+                            return new UnprocessableOperationException(ErrorEnum.INTERNAL_SERVER_ERROR);
+                        }).getValue() :
+                account;
+
+        String purchaseRef = Helper.generateMillisecondRef(Const.REF_CODE);
+        transaction.setPurchaseReference(purchaseRef);
+        String intent = transaction.getOperation().equals(TransactionOperation.GIVE_CHANGE) ? getGimacIntent(identifierType, sourceMode) : "request_to_pay";
+        transaction.setIntent(intent);
+        Transaction saved = transactionRepository.save(transaction);
+        int code = 200;
+
+        GimacTransactionRequest request = transactionMapper.toGimacRequest(saved, participantCode, identifierType, purchaseRef, sourceMode, source, account);
+
+        String uri = getGimacUri(transaction, identifierType, sourceMode);
+
+        GimacInstantResponse response = gimacService.sendTransaction(request, uri);
+
+        TransactionStatus status = Helper.fromGimacInstantStatus(response.getState());
+        if (status.equals(TransactionStatus.FAILED) || status.equals(TransactionStatus.AMBIGUOUS)) {
+            saved.setSms(response.getRejectMessage());
+            code = 400;
+        }
+
+        saved.setStatus(status);
+        log.info("voucher code {}", response.getVoucherCode());
+        saved.setVoucherReference(response.getVoucherCode());
+        transactionRepository.save(saved);
+
+        String message = getMessage(transaction, status);
+
+        return TransactionInstantResponse.builder()
+                .code(code)
+                .status(status)
+                .message(message)
+                .referenceId(transaction.getTransactionId())
+                .internalReferenceId(transaction.getOperatorTransactionId())
+                .operationAccount(transaction.getOperationAccount())
+                .operator(transaction.getOperator())
+                .build();
+
+    }
+
+    private static String getGimacUri(Transaction transaction, String identifierType, String sourceMode) {
+        String uri = "/payment";
+
+        if (transaction.getOperation().equals(TransactionOperation.GIVE_CHANGE)) {
+            if (sourceMode.equals(GimacKey.WALLET.name()) && identifierType.equals("WALLET")) uri = "/transfer/wallet-to-wallet";
+            if (sourceMode.equals(GimacKey.WALLET.name()) && identifierType.equals("ACCOUNT")) uri = "/transfer/wallet-to-account";
+            if (sourceMode.equals(GimacKey.ACCOUNT.name()) && identifierType.equals("ACCOUNT")) uri = "/transfer/account-to-account";
+            if (sourceMode.equals(GimacKey.ACCOUNT.name()) && identifierType.equals("WALLET")) uri = "/transfer/account-to-wallet";
+        }
+        return uri;
+    }
+
+    private static String getGimacIntent(String identifierType, String sourceMode) {
+        if (sourceMode.equals(GimacKey.WALLET.name()) && identifierType.equals("WALLET")) return "mobile_transfer";
+        if (sourceMode.equals(GimacKey.WALLET.name()) && identifierType.equals("ACCOUNT")) return "wallet_to_account";
+        if (sourceMode.equals(GimacKey.ACCOUNT.name()) && identifierType.equals("ACCOUNT")) return "account_transfer";
+        if (sourceMode.equals(GimacKey.ACCOUNT.name()) && identifierType.equals("WALLET")) return "account_to_wallet";
+
+        return null;
+    }
+
+    private static String getMessage(Transaction transaction, TransactionStatus status) {
+        String message = null;
+
+        if (transaction.getOperation().equals(TransactionOperation.GIVE_CHANGE)) {
+            if (!status.equals(TransactionStatus.PENDING)) {
+                message = String.format(Message.GIVE_CHANGE_FAILED, transaction.getTransactionId());
+            } else {
+                message = String.format(Message.GIVE_CHANGE_PENDING, transaction.getTransactionId());
+            }
+        }
+
+        if (transaction.getOperation().equals(TransactionOperation.PAYMENT)) {
+            if (!status.equals(TransactionStatus.PENDING)) {
+                message = String.format(Message.PAYMENT_FAILED, transaction.getTransactionId());
+            } else {
+                message = String.format(Message.PAYMENT_PENDING, transaction.getTransactionId());
+            }
+        }
+        return message;
+    }
+
+    public GimacResponseCallback handleGimacCallback(GimacRequest callback) {
+        Optional<Transaction> transaction = transactionRepository.findByPurchaseReference(callback.getPurchaseReference());
+
+        if (transaction.isEmpty()) {
+            return GimacResponseCallback.builder()
+                    .state("REJECTED")
+                    .acquirerTransactionRef(null)
+                    .build();
+        }
+
+        if (!TransactionStatus.PENDING.equals(transaction.get().getStatus()) || !callback.getState().equals("PENDING")) {
+            throw new GimacException("SUSPECTED_TRANSACTION", "This transaction is suspected :" + transaction.get().getPurchaseReference());
+        }
+
+        transaction.get().setStatus(TransactionStatus.SUCCESS);
+        transaction.get().setRealOperatorTransactionId(callback.getIssuerTransactionReference());
+        transactionRepository.save(transaction.get());
+
+        eventPublisher.publishEvent(new SendCallbackEvent(this, transaction.get().getOperatorTransactionId()));
+
+        return GimacResponseCallback.builder()
+                .state("ACCEPTED")
+                .acquirerTransactionRef(transaction.get().getPurchaseReference())
+                .build();
+    }
 }

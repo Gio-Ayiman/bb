@@ -11,12 +11,15 @@ import pro.bakoai.apipvittransaction.core.exceptions.enums.ErrorEnum;
 import pro.bakoai.apipvittransaction.core.utils.Helper;
 import pro.bakoai.apipvittransaction.core.utils.PVitEncrypterService;
 import pro.bakoai.apipvittransaction.entities.AbstractTransaction;
+import pro.bakoai.apipvittransaction.entities.ApiSource;
 import pro.bakoai.apipvittransaction.entities.AccountOperation;
 import pro.bakoai.apipvittransaction.entities.Transaction;
 import pro.bakoai.apipvittransaction.entities.TransactionFinal;
 import pro.bakoai.apipvittransaction.entities.dtos.InternalTransactionStatusDto;
 import pro.bakoai.apipvittransaction.entities.request.AirtelStatusWithCredentialsRequest;
 import pro.bakoai.apipvittransaction.enums.Operator;
+import pro.bakoai.apipvittransaction.entities.request.v2.GimacStatusRequest;
+import pro.bakoai.apipvittransaction.entities.request.v2.GimacStatusResponse;
 import pro.bakoai.apipvittransaction.enums.TransactionOperation;
 import pro.bakoai.apipvittransaction.enums.TransactionStatus;
 import pro.bakoai.apipvittransaction.event.MerchantCallbackEvent;
@@ -26,6 +29,7 @@ import pro.bakoai.apipvittransaction.http.entities.AirtelStatusResponse;
 import pro.bakoai.apipvittransaction.http.services.AirtelService;
 import pro.bakoai.apipvittransaction.http.services.MoovService;
 import pro.bakoai.apipvittransaction.http.services.VisaService;
+import pro.bakoai.apipvittransaction.http.services.v2.GimacService;
 import pro.bakoai.apipvittransaction.mappers.StatusMapper;
 import pro.bakoai.apipvittransaction.mappers.TransactionMapper;
 import pro.bakoai.apipvittransaction.repositories.TransactionFinalRepository;
@@ -50,6 +54,7 @@ public class StatusService {
     private final ApplicationEventPublisher eventPublisher;
     private final TransactionMapper transactionMapper;
     private final StatusMapper statusMapper;
+    private final GimacService gimacService;
     private final PVitEncrypterService encrypterService;
 
     public void refreshStatus(String operatorTransactionId) {
@@ -135,6 +140,8 @@ public class StatusService {
     }
 
     public TransactionStatus getStatus(AbstractTransaction transaction) {
+        if (transaction.getApiSource() != null && transaction.getApiSource().equals(ApiSource.GIMAC)) return gimacCheckStatus(transaction).getStatus();
+
         switch (transaction.getOperator()) {
             case AIRTEL_MONEY -> {
                 return airtelService.getAirtelStatus(transaction.getOperatorTransactionId(), transaction.getCountry(), transaction.getCurrency(), transaction.getOperation(), "B2C").getStatus();
@@ -175,6 +182,8 @@ public class StatusService {
     }
 
     public InternalTransactionStatusDto getTransactionStatus(AbstractTransaction transaction) {
+        if (transaction.getApiSource() != null && transaction.getApiSource().equals(ApiSource.GIMAC)) return gimacCheckStatus(transaction);
+
         if (transaction.getAccountOperation().getCredentialsClientId() != null && transaction.getOperator().equals(Operator.AIRTEL_MONEY)) {
             return getStatusWithCredentials(transaction);
         }
@@ -202,6 +211,50 @@ public class StatusService {
                 return null;
             }
         }
+    }
+
+    private InternalTransactionStatusDto gimacCheckStatus(AbstractTransaction transaction) {
+        log.info("gimac check status {}", transaction.getOperatorTransactionId());
+
+        GimacStatusRequest.GimacStatusRequestBuilder builder = GimacStatusRequest.builder();
+
+        if (transaction.getOperation().equals(TransactionOperation.PAYMENT) || transaction.getOperation().equals(TransactionOperation.PHYSICAL_PAYMENT)) {
+            builder.asAcquirer(transaction.getIntent().equals("request_to_pay") ? null : true);
+            builder.asIssuer(transaction.getIntent().equals("request_to_pay") ? true : null);
+            builder.reference(transaction.getIntent().equals("request_to_pay") ? transaction.getOperatorTransactionId() : transaction.getPurchaseReference());
+            builder.intent(transaction.getIntent());
+        }
+
+        if (transaction.getOperation().equals(TransactionOperation.GIVE_CHANGE)) {
+            builder.asIssuer(true);
+            builder.asAcquirer(false);
+            builder.intent(transaction.getIntent());
+            builder.reference(transaction.getOperatorTransactionId());
+        }
+
+        GimacStatusRequest request = builder.build();
+        GimacStatusResponse response = gimacService.getStatus(request).get(0);
+
+        TransactionStatus status = normalizeGimacTransactionStatus(transaction.getIntent(), response.getStatus());
+
+        return statusMapper.toTransactionStatusDto(
+                transaction.getOperatorTransactionId(),
+                status,
+                response.getUpdateMessage(),
+                response.getVoucherCode(),
+                transaction.getOperation().equals(TransactionOperation.GIVE_CHANGE) ? response.getAcquirerReference() : response.getIssuerReference());
+    }
+
+    private TransactionStatus normalizeGimacTransactionStatus(String intent, String responseStatus) {
+        if (intent.equals("request_to_pay")) {
+            return switch (responseStatus) {
+                case "FAILED" -> TransactionStatus.FAILED;
+                case "CANCELED" -> TransactionStatus.CANCELED;
+                default -> TransactionStatus.PENDING;
+            };
+        }
+
+        return TransactionStatus.valueOf(responseStatus);
     }
 
     private InternalTransactionStatusDto getStatusWithCredentials(AbstractTransaction transaction) {

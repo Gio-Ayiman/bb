@@ -55,6 +55,8 @@ public class CallbackMapper {
                 .url(transaction.getCallbackUrl())
                 .callbackMediaType(callbackMediatype)
                 .operator(transaction.getOperator())
+                .terminalId(transaction.getTerminalId())
+                .accountOperationCode(transaction.getOperationAccount())
                 .build();
     }
 

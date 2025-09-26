@@ -13,6 +13,8 @@ import pro.bakoai.apipvittransaction.entities.SystemAccountAudit;
 import pro.bakoai.apipvittransaction.entities.SystemAccount;
 import pro.bakoai.apipvittransaction.entities.dtos.NotificationDto;
 import pro.bakoai.apipvittransaction.enums.*;
+import pro.bakoai.apipvittransaction.http.entities.AirtelStatusResponse;
+import pro.bakoai.apipvittransaction.http.services.AirtelService;
 import pro.bakoai.apipvittransaction.event.UpdateAccountCommissionBalanceEvent;
 import pro.bakoai.apipvittransaction.http.entities.AirtelStatusResponse;
 import pro.bakoai.apipvittransaction.http.services.AirtelService;
@@ -35,8 +37,8 @@ import java.util.Optional;
 public class SystemAccountAuditService {
     private final SystemAccountAuditRepository systemAccountAuditRepository;
     private final SystemAccountAuditMapper systemAccountAuditMapper;
-    private final ApplicationEventPublisher eventPublisher;
     private final AirtelService airtelService;
+    private final ApplicationEventPublisher eventPublisher;
 
 
     @Transactional
@@ -143,4 +145,19 @@ public class SystemAccountAuditService {
             log.info("Audit {} non trouvee", reference);
         }
     }
+
+    /*public void refreshStatus(String commissionReference) {
+        log.info("refreshStatus called {}", commissionReference);
+
+        SystemAccountAudit audit = systemAccountAuditRepository.findByReference(commissionReference).orElseThrow(() -> new UnprocessableOperationException(ErrorEnum.ENTITY_NOT_FOUND, commissionReference));
+
+        if (audit.getOperator().equals(Operator.AIRTEL_MONEY) && audit.getType().equals(Type.DEBIT_COMMISSION)) {
+            String type = Helper.getAirtelTypeTransaction(audit.getSystemAccount().getRepatriationAccountType());
+            AirtelStatusResponse response = airtelService.getAirtelStatus(audit.getReference(), "GA", "CFA", TransactionOperation.GIVE_CHANGE, type);
+
+            if (response.getStatus().equals(TransactionStatus.SUCCESS))
+        }
+
+    }*/
+
 }

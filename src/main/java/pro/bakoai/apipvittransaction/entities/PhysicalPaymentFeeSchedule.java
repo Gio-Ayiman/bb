@@ -14,7 +14,7 @@ import lombok.experimental.SuperBuilder;
 @ToString
 @Entity
 @Table(name= "PHYSICAL_PAYMENT_FEE_SCHEDULES")
-public class PhysicalPaymentFeeSchedule extends FeeSchedule {
+public class PhysicalPaymentFeeSchedule extends SuperFeeSchedule {
     @Column(name = "TYPE_TRANSACTION_ID")
     private Long typeTransactionId;
 

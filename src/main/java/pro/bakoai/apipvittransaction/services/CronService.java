@@ -16,12 +16,15 @@ import pro.bakoai.apipvittransaction.core.utils.Helper;
 import pro.bakoai.apipvittransaction.entities.*;
 import pro.bakoai.apipvittransaction.enums.*;
 import pro.bakoai.apipvittransaction.enums.Operator;
+import pro.bakoai.apipvittransaction.event.AlertInactiveMerchantsEvent;
+import pro.bakoai.apipvittransaction.event.FinalAlertInactiveMerchantsEvent;
 import pro.bakoai.apipvittransaction.event.LockMerchantEvent;
 import pro.bakoai.apipvittransaction.event.UpdateAccountCommissionBalanceEvent;
 import pro.bakoai.apipvittransaction.repositories.TransactionFinalRepository;
 import pro.bakoai.apipvittransaction.repositories.TransactionRepository;
 import pro.bakoai.apipvittransaction.repositories.TransactionTestRepository;
 import pro.bakoai.apipvittransaction.services.fees.CommissionProcessor;
+import pro.bakoai.apipvittransaction.services.psig.PsigDailyJob;
 
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
@@ -44,6 +47,7 @@ public class CronService {
     private final List<CommissionProcessor> commissionProcessors;
     private final ApplicationEventPublisher eventPublisher;
     private final TransactionHistoryService transactionHistoryService;
+    private final PsigDailyJob psigDailyJob;
 
     @PersistenceContext
     private EntityManager em;
@@ -87,7 +91,21 @@ public class CronService {
         groupedTransactions.forEach((accountOperation, operationMap) -> {
             operationMap.forEach((operation, transactionList) -> {
                 processNormalTransactions(accountOperation, operation, transactionList);
-                updateSystemAccountCommission(operation, transactionList, Operator.valueOf(accountOperation.getOperator().getCode()), "XAF");
+
+                Map<String, List<Transaction>> byOperator = transactionList.stream()
+                        .collect(Collectors.groupingBy(t -> t.getOperator().name()));
+
+                // Pour chaque opérateur, exécuter la logique de commission
+                byOperator.forEach((operatorCode, transactionsForOperator) -> {
+                    try {
+                        Operator operatorEnum = Operator.valueOf(operatorCode);
+                        updateSystemAccountCommission(operation, transactionsForOperator, operatorEnum, "XAF");
+                    } catch (IllegalArgumentException e) {
+                        log.warn("Opérateur inconnu ignoré : {}", operatorCode);
+                    }
+                });
+
+//                updateSystemAccountCommission(operation, transactionList, Operator.valueOf(accountOperation.getOperator().getCode()), "XAF");
             });
         });
 
@@ -117,7 +135,18 @@ public class CronService {
         String reference = Helper.generateComRef(nextVal);
 
         Double amount = transactionList.stream()
-                .mapToDouble(Transaction::getFees)
+                .mapToDouble(tx -> {
+                    try {
+                        if(tx.getOperator().equals(Operator.AIRTEL_MONEY)) {
+                            return tx.getCpvit();
+                        } else {
+                            return tx.getFees();
+                        }
+                    } catch (Exception e) {
+                        log.error(e.getMessage());
+                        return 0.0;
+                    }
+                })
                 .sum();
 
         String transactionIds = Helper.getTransactionIdentifiers(transactionList);
@@ -168,7 +197,7 @@ public class CronService {
         String transactionIds = Helper.getTransactionIdentifiers(transactionList);
 
         // Déterminer le sens (crédit ou débit)
-        Sens sens = operation == TransactionOperation.PAYMENT ? Sens.CREDIT : Sens.DEBIT;
+        Sens sens = (operation == TransactionOperation.PAYMENT || operation == TransactionOperation.PHYSICAL_PAYMENT) ? Sens.CREDIT : Sens.DEBIT;
 
 
         // Appeler proceedUpdate pour mettre à jour le solde
@@ -262,10 +291,10 @@ public class CronService {
                 .orElseThrow(() -> new UnprocessableOperationException(ErrorEnum.INTERNAL_SERVER_ERROR));
     }
 
-    public void lockMerchant() {
-        log.info("lockMerchant()");
+    public void lockMerchant(int days) {
+        log.info("lockMerchant({})", days);
 
-        eventPublisher.publishEvent(new LockMerchantEvent(this));
+        eventPublisher.publishEvent(new LockMerchantEvent(this, days));
     }
 
     @Async
@@ -282,5 +311,23 @@ public class CronService {
         LocalDateTime threshold = LocalDateTime.now().minusDays(limitDays);
         int updated = transactionFinalRepository.archiveTransactionsOlderThan(threshold);
         log.info("Archived {} transactions older than {}", updated, threshold);
+    }
+
+    public void alertInactiveMerchants(int inactivityDays, int daysToPrevent) {
+        eventPublisher.publishEvent(new AlertInactiveMerchantsEvent(this, inactivityDays, daysToPrevent));
+    }
+
+    public void sendFinalInactiveMerchants(int inactivityDays, int fromDaysBeforeDeactivation, int toDaysBeforeDeactivation) {
+        eventPublisher.publishEvent(new FinalAlertInactiveMerchantsEvent(this, inactivityDays, fromDaysBeforeDeactivation, toDaysBeforeDeactivation));
+    }
+
+    public void downloadPsigFile() {
+        log.info("downloadPsigFile()");
+        psigDailyJob.hourlyJob();
+    }
+
+    public void reconcilePsigFile() {
+        log.info("reconcilePsigFile()");
+        psigDailyJob.endOfDayJob();
     }
 }

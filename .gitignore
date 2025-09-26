@@ -39,3 +39,4 @@ mypvitdb.backup
 mypvitdb_plain
 
 logs/
+clean-deleted-branches.ps1
