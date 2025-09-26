@@ -10,8 +10,8 @@ import lombok.*;
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
-@Table(name = "GIMAC_PROPERTIES")
-public class GimacConfig {
+@Table(name = "CONFIG_PROPERTIES")
+public class ConfigProperties {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
