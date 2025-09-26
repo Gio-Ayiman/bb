@@ -45,7 +45,7 @@ public class GimacTransactionService {
     private final GimacTransactionMapper gimacTransactionMapper;
     private final ApplicationProperties applicationProperties;
     private final GimacService gimacService;
-    private final GimacConfigRepository gimacConfigRepository;
+    private final ConfigPropertiesRepository configPropertiesRepository;
     private final QrTransactionRepository qrTransactionRepository;
     private final UrlService urlService;
 
@@ -73,12 +73,12 @@ public class GimacTransactionService {
             throw new GimacException("SUSPECTED_TRANSACTION", "This transaction is suspected : " + transaction.get().getPurchaseReference());
         }
 
-        boolean gimacMerchantPurchaseSyncActive = gimacConfigRepository.findByKey(GimacKey.MERCHANT_PURCHASE_SYNC_ACTIVE.name()).isEmpty() ||
-                Boolean.parseBoolean(gimacConfigRepository.findByKey(GimacKey.MERCHANT_PURCHASE_SYNC_ACTIVE.name()).get().getValue());
+        boolean gimacMerchantPurchaseSyncActive = configPropertiesRepository.findByKey(GimacKey.MERCHANT_PURCHASE_SYNC_ACTIVE.name()).isEmpty() ||
+                Boolean.parseBoolean(configPropertiesRepository.findByKey(GimacKey.MERCHANT_PURCHASE_SYNC_ACTIVE.name()).get().getValue());
 
         if (gimacMerchantPurchaseSyncActive) return handleSyncMerchantPurchase(transaction.get(), merchantPurchaseRequest.getIssuerTransactionReference(), merchantPurchaseRequest.getVoucherCode());
 
-        int delay = gimacConfigRepository.findByKey(GimacKey.STATUS_DELAY_SECONDS.name()).isEmpty() ? 10 : Integer.parseInt(gimacConfigRepository.findByKey(GimacKey.STATUS_DELAY_SECONDS.name()).get().getValue());
+        int delay = configPropertiesRepository.findByKey(GimacKey.STATUS_DELAY_SECONDS.name()).isEmpty() ? 10 : Integer.parseInt(configPropertiesRepository.findByKey(GimacKey.STATUS_DELAY_SECONDS.name()).get().getValue());
         eventPublisher.publishEvent(new MerchantPurchaseUpdateEvent(
                         this,
                         transaction.get(),
@@ -231,12 +231,12 @@ public class GimacTransactionService {
             transaction.setResponseCode(200);
             transactionRepository.save(transaction);
 
-            boolean gimacMerchantPurchaseSyncActive = gimacConfigRepository.findByKey(GimacKey.MERCHANT_PURCHASE_SYNC_ACTIVE.name()).isEmpty() ||
-                    Boolean.parseBoolean(gimacConfigRepository.findByKey(GimacKey.MERCHANT_PURCHASE_SYNC_ACTIVE.name()).get().getValue());
+            boolean gimacMerchantPurchaseSyncActive = configPropertiesRepository.findByKey(GimacKey.MERCHANT_PURCHASE_SYNC_ACTIVE.name()).isEmpty() ||
+                    Boolean.parseBoolean(configPropertiesRepository.findByKey(GimacKey.MERCHANT_PURCHASE_SYNC_ACTIVE.name()).get().getValue());
 
             if (!gimacMerchantPurchaseSyncActive) {
-                int delay = gimacConfigRepository.findByKey(GimacKey.STATUS_DELAY_SECONDS.name()).isEmpty() ? 10
-                        : Integer.parseInt(gimacConfigRepository.findByKey(GimacKey.STATUS_DELAY_SECONDS.name()).get().getValue());
+                int delay = configPropertiesRepository.findByKey(GimacKey.STATUS_DELAY_SECONDS.name()).isEmpty() ? 10
+                        : Integer.parseInt(configPropertiesRepository.findByKey(GimacKey.STATUS_DELAY_SECONDS.name()).get().getValue());
 
                 eventPublisher.publishEvent(new MerchantPurchaseUpdateEvent(
                                 this,

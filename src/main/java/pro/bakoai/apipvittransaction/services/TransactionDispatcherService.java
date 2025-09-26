@@ -22,6 +22,7 @@ import pro.bakoai.apipvittransaction.enums.*;
 import pro.bakoai.apipvittransaction.event.SendCallbackEvent;
 import pro.bakoai.apipvittransaction.event.TransactionStatusChangeFromCallbackEvent;
 import pro.bakoai.apipvittransaction.http.config.ApplicationProperties;
+import pro.bakoai.apipvittransaction.repositories.ConfigPropertiesRepository;
 import pro.bakoai.apipvittransaction.utils.NotificationUtil;
 
 import java.time.LocalDateTime;
@@ -40,6 +41,8 @@ public class TransactionDispatcherService {
     private final AirtelFeeProperties airtelFeeProperties;
     private final ApplicationEventPublisher eventPublisher;
     private final OperatorService operatorService;
+    private final ConfigPropertiesRepository configPropertiesRepository;
+
 
     @PersistenceContext
     private EntityManager entityManager;
@@ -81,8 +84,15 @@ public class TransactionDispatcherService {
         Double fees = Helper.calculateRoundedFees(commonTransactionService.calculateFees(transaction, accountOperation));
         Double opFees = Helper.calculateRoundedFees(commonTransactionService.calculateOperatorFees(transaction));
 
-        TransactionAmounts transactionAmounts = Helper.getTransactionAmount(transaction, fees, opFees);
-//        TransactionAmounts transactionAmounts = Helper.getTransactionAmount(transaction, fees, opFees, airtelFeeProperties);
+        Optional<ConfigProperties> newAirtelFeesCalculation = configPropertiesRepository.findByKey(ConfigKey.NEW_AIRTEL_FEES_CALCULATION.name());
+        boolean isNewAirtelFeesCalculation = newAirtelFeesCalculation.filter(configProperties -> Boolean.parseBoolean(configProperties.getValue())).isPresent();
+        TransactionAmounts transactionAmounts;
+
+        if (isNewAirtelFeesCalculation) {
+            transactionAmounts = Helper.getTransactionAmount(transaction, fees, opFees, airtelFeeProperties);
+        } else {
+            transactionAmounts = Helper.getTransactionAmount(transaction, fees, opFees);
+        }
 
         log.info("TRANSACTION AMOUNT => {}", transactionAmounts);
 

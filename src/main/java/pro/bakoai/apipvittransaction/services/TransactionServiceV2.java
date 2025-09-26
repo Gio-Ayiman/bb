@@ -5,7 +5,6 @@ import jakarta.persistence.PersistenceContext;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import pro.bakoai.apipvittransaction.consts.Message;
@@ -34,7 +33,7 @@ import pro.bakoai.apipvittransaction.http.services.AirtelService;
 import pro.bakoai.apipvittransaction.http.services.MoovService;
 import pro.bakoai.apipvittransaction.http.services.v2.GimacService;
 import pro.bakoai.apipvittransaction.mappers.TransactionMapper;
-import pro.bakoai.apipvittransaction.repositories.GimacConfigRepository;
+import pro.bakoai.apipvittransaction.repositories.ConfigPropertiesRepository;
 import pro.bakoai.apipvittransaction.repositories.TransactionFinalRepository;
 import pro.bakoai.apipvittransaction.repositories.TransactionRepository;
 
@@ -52,18 +51,11 @@ public class TransactionServiceV2 {
     private final MoovService moovService;
     private final TransactionFinalRepository transactionFinalRepository;
     private final GimacService gimacService;
-    private final GimacConfigRepository gimacConfigRepository;
-
-    @Value("${gimac.bakoai-wallet-target}")
-    private String gimacWalletDestination;
-
+    private final ConfigPropertiesRepository configPropertiesRepository;
     private final PVitEncrypterService encrypterService;
 
     @PersistenceContext
     private EntityManager entityManager;
-
-    @Value("${application.encryption-key}")
-    private String encryptionKey;
 
 
 
@@ -277,20 +269,20 @@ public class TransactionServiceV2 {
     }
 
     public Object processGimacTransaction(Transaction transaction, String participantCode, String identifierType) {
-        String account  = gimacConfigRepository.findByKey(GimacKey.ACCOUNT.name())
+        String account  = configPropertiesRepository.findByKey(GimacKey.ACCOUNT.name())
                 .orElseThrow( () -> {
                     log.error("Gimac key {} not found", GimacKey.ACCOUNT.name());
                     return new UnprocessableOperationException(ErrorEnum.INTERNAL_SERVER_ERROR);
                 }).getValue();
 
-        String sourceMode = gimacConfigRepository.findByKey(GimacKey.SOURCE_MODE.name())
+        String sourceMode = configPropertiesRepository.findByKey(GimacKey.SOURCE_MODE.name())
                 .orElseThrow( () -> {
                     log.error("Gimac key {} not found", GimacKey.SOURCE_MODE.name());
                     return new UnprocessableOperationException(ErrorEnum.INTERNAL_SERVER_ERROR);
                 }).getValue();
 
         String source = sourceMode.equals(GimacKey.WALLET.name()) ?
-                gimacConfigRepository.findByKey(GimacKey.WALLET.name())
+                configPropertiesRepository.findByKey(GimacKey.WALLET.name())
                         .orElseThrow( () -> {
                             log.error("Gimac key {} not found", GimacKey.WALLET.name());
                             return new UnprocessableOperationException(ErrorEnum.INTERNAL_SERVER_ERROR);
