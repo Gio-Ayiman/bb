@@ -11,7 +11,6 @@ import pro.bakoai.apipvittransaction.entities.dtos.GimacRequestUpdate;
 import pro.bakoai.apipvittransaction.entities.request.v2.GimacKycResponse;
 import pro.bakoai.apipvittransaction.entities.request.v2.GimacRequest;
 import pro.bakoai.apipvittransaction.entities.request.v2.GimacResponseCallback;
-import pro.bakoai.apipvittransaction.entities.request.v2.KycResponse;
 import pro.bakoai.apipvittransaction.services.GimacTransactionService;
 
 @RequiredArgsConstructor

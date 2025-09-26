@@ -1,16 +1,16 @@
 package pro.bakoai.apipvittransaction.mappers.v2;
 
 import org.springframework.stereotype.Component;
+import pro.bakoai.apipvittransaction.entities.KycResponse;
 import pro.bakoai.apipvittransaction.entities.request.v2.GimacAccount;
 import pro.bakoai.apipvittransaction.entities.request.v2.KycRequest;
-import pro.bakoai.apipvittransaction.entities.request.v2.KycResponse;
+import pro.bakoai.apipvittransaction.entities.request.v2.KycResponseV2;
 import pro.bakoai.apipvittransaction.enums.OperatorType;
 
 import java.time.Instant;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.TreeMap;
 
 @Component
 public class KycMapper {
@@ -29,20 +29,30 @@ public class KycMapper {
                 .build();
     }
 
-    public KycResponse to(KycResponse response) {
-        return KycResponse.builder()
+    public KycResponseV2 map(KycResponse response) {
+        Map<String, Object> map = new HashMap<>();
+
+        map.put("firstname", response.getFullName());
+
+        return KycResponseV2.builder()
+                .data(map)
+                .build();
+    }
+
+    public KycResponseV2 to(KycResponseV2 response) {
+        return KycResponseV2.builder()
                 .data(response.getData())
                 .status(null)
                 .build();
     }
 
-    public KycResponse fakeData(String identifier) {
+    public KycResponseV2 fakeData(String identifier) {
         Map<String, Object> data = new HashMap<>();
 
         data.put("fullName","John Doe");
         data.put("identifier", identifier);
 
-        return KycResponse.builder()
+        return KycResponseV2.builder()
                 .data(data)
                 .status(null)
                 .build();

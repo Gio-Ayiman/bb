@@ -13,7 +13,7 @@ import java.util.Map;
 @NoArgsConstructor
 @Builder
 @JsonInclude(JsonInclude.Include.NON_NULL)
-public class KycResponse {
+public class KycResponseV2 {
     private Map<String, Object> data;
     private String status;
 }

@@ -6,10 +6,8 @@ import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestClient;
 import pro.bakoai.apipvittransaction.core.utils.Helper;
-import pro.bakoai.apipvittransaction.entities.StatusResponse;
 import pro.bakoai.apipvittransaction.entities.request.MerchantPurchaseUpdateRequest;
 import pro.bakoai.apipvittransaction.entities.request.v2.*;
-import pro.bakoai.apipvittransaction.enums.TransactionOperation;
 import pro.bakoai.apipvittransaction.http.config.ApplicationProperties;
 import pro.bakoai.apipvittransaction.http.interceptors.RequestInterceptor;
 
@@ -29,7 +27,7 @@ public class GimacService {
                 .build();
     }
 
-    public KycResponse kyc(KycRequest request) {
+    public KycResponseV2 kyc(KycRequest request) {
         return restClient.post()
                 .uri("/account/info")
                 .body(request)
@@ -37,7 +35,7 @@ public class GimacService {
                 .onStatus(status -> status.is4xxClientError() || status.is5xxServerError(), (requestHttp, response) -> {
                     Helper.throwRightError(response, objectMapper);
                 })
-                .body(KycResponse.class);
+                .body(KycResponseV2.class);
     }
 
     public List<GimacStatusResponse> getStatus(GimacStatusRequest request) {
