@@ -56,7 +56,8 @@ public enum ErrorEnum {
     REPATRIATION_ACCOUNT_NOT_FOUND(404, 4008, "REPATRIATION_ACCOUNT_NOT_FOUND", "This repatriation account is not found"),
     REPATRIATION_ACCOUNT_NOT_ACTIVE(    403, 4009, "REPATRIATION_ACCOUNT_NOT_ACTIVE", "This repatriation account is not active"),
     TYPE_TRANSACTION_NOT_VALID(422, 8000 , "CONSTRAINT_VIOLATION" ,"Invalid Type Transaction. Must match PAYMENT|GIVE_CHANGE"),
-    ACCOUNT_INFORMATION_UNAVAILABLE(400, 200000, "ACCOUNT_INFORMATION_UNAVAILABLE", "Sorry, information about this account is not available.");
+    ACCOUNT_INFORMATION_UNAVAILABLE(400, 4011, "ACCOUNT_INFORMATION_UNAVAILABLE", "Sorry, information about this account is not available."),
+    FEATURE_NOT_AVAILABLE(400, 9000, "FEATURE_NOT_AVAILABLE" , "Feature not available in test environment" );
 
 
     private final int httpStatusCode;

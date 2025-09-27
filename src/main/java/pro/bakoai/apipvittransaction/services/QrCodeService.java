@@ -13,6 +13,8 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Service;
 import pro.bakoai.apipvittransaction.config.GimacProperties;
+import pro.bakoai.apipvittransaction.core.exceptions.UnprocessableOperationException;
+import pro.bakoai.apipvittransaction.core.exceptions.enums.ErrorEnum;
 import pro.bakoai.apipvittransaction.core.utils.Helper;
 import pro.bakoai.apipvittransaction.entities.AccountOperation;
 import pro.bakoai.apipvittransaction.entities.Merchant;
@@ -69,6 +71,7 @@ public class QrCodeService {
 
     public Object staticQr(String accountOperationCode, String terminalId, TransactionOperation operation, String callbackUrlCode, String acceptHeader, String label) {
         AccountOperation accountOperation = commonTransactionService.getAccountByCode(accountOperationCode);
+        checkAccountTest(accountOperation);
         Optional<QrTransaction> existingOpt =
                 qrTransactionRepository.findByAccountOperation_CodeAndDynamicFalseAndTerminalId(accountOperationCode, terminalId);
 
@@ -117,6 +120,7 @@ public class QrCodeService {
         commonTransactionService.checkTransactionReference(reference, accountOperationCode, operation);
 
         AccountOperation accountOperation = commonTransactionService.getAccountByCode(accountOperationCode);
+        checkAccountTest(accountOperation);
 
         String transactionId = Helper.generateQrTransactionReference(entityManager);
         Merchant merchant = accountOperation.getMerchant();
@@ -224,5 +228,14 @@ public class QrCodeService {
                 .transactionType(qrTransaction.getOperation().name())
                 .build()).orElse(null);
 
+    }
+
+    private void checkAccountTest(AccountOperation accountOperation) {
+        log.info("Check account test {}", accountOperation.getCode());
+
+        if (accountOperation.getEnvironment().equals("TEST")) {
+            log.info("Compte test");
+            throw new UnprocessableOperationException(ErrorEnum.FEATURE_NOT_AVAILABLE);
+        }
     }
 }
