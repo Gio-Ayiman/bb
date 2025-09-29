@@ -5,6 +5,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Component;
 import pro.bakoai.apipvittransaction.entities.*;
+import pro.bakoai.apipvittransaction.enums.TransactionOperation;
 import pro.bakoai.apipvittransaction.event.SendCallbackEvent;
 import pro.bakoai.apipvittransaction.services.TransactionDispatcherService;
 import pro.bakoai.apipvittransaction.services.callback.CallbackServiceImpl;
@@ -22,10 +23,12 @@ public class SendCallbackListener {
 
         AbstractTransaction transaction = transactionDispatcherService.findByOperatorTransactionId(event.getTransactionId());
 
-        try {
-            callbackService.sendCallback(transaction);
-        } catch (Exception e) {
-            log.error("Error sending callback for transaction: {} {}", transaction.getTransactionId(), transaction.getOperation(), e);
+        if (transaction.getOperation() != TransactionOperation.GIVE_CHANGE) {
+            try {
+                callbackService.sendCallback(transaction);
+            } catch (Exception e) {
+                log.error("Error sending callback for transaction: {} {}", transaction.getTransactionId(), transaction.getOperation(), e);
+            }
         }
     }
 }
