@@ -29,4 +29,7 @@ public class Operator {
 
     @Column(name = "TYPE")
     private String type;
+
+    @Column(name = "IS_DEFAULT")
+    private boolean primary;
 }
