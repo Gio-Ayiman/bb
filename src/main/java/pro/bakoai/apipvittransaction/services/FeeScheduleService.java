@@ -11,8 +11,8 @@ import pro.bakoai.apipvittransaction.entities.*;
 import pro.bakoai.apipvittransaction.entities.request.RepatriationAccountType;
 import pro.bakoai.apipvittransaction.enums.Operator;
 import pro.bakoai.apipvittransaction.enums.TransactionOperation;
+import pro.bakoai.apipvittransaction.repositories.FeeScheduleRepository;
 import pro.bakoai.apipvittransaction.repositories.OperatorFeeScheduleRepository;
-import pro.bakoai.apipvittransaction.repositories.PhysicalFeeScheduleRepository;
 import pro.bakoai.apipvittransaction.repositories.PvitFeeScheduleRepository;
 
 import java.util.Comparator;
@@ -25,15 +25,16 @@ import java.util.concurrent.atomic.AtomicReference;
 @Transactional
 @RequiredArgsConstructor
 public class FeeScheduleService {
-    private final PvitFeeScheduleRepository feeScheduleRepository;
+    private final PvitFeeScheduleRepository pvitFeeScheduleRepository;
     private final OperatorFeeScheduleRepository operatorFeeScheduleRepository;
     private final RepatriationFeeScheduleService repatriationFeeScheduleService;
-    private final PhysicalFeeScheduleRepository physicalFeeScheduleRepository;
+    private final AccountOperationService accountOperationService;
+    private final FeeScheduleRepository feeScheduleRepository;
 
     @Deprecated
     public Double feesCalculation(AccountOperation accountOperation, TransactionOperation transactionType, Operator operator, Double amount) {
         log.info("feeCalculation({}, {}, {}, {})", accountOperation.getCode(), transactionType, operator, amount);
-        List<PVitFeeSchedule> feeSchedules = feeScheduleRepository.findAllByOperatorCodeAndTypeTransactionCodeAndOperationAccountId(operator.name(), transactionType.name(), accountOperation.getId());
+        List<PVitFeeSchedule> feeSchedules = pvitFeeScheduleRepository.findAllByOperatorCodeAndTypeTransactionCodeAndOperationAccountId(operator.name(), transactionType.name(), accountOperation.getId());
 
         AtomicReference<Boolean> amountIsInSchedule = new AtomicReference<>(Boolean.FALSE);
 
@@ -51,7 +52,7 @@ public class FeeScheduleService {
         }
 
         if (feeSchedules.isEmpty()) {
-            feeSchedules = feeScheduleRepository.findAllByOperatorCodeAndTypeTransactionCode(operator.name(), transactionType.name());
+            feeSchedules = pvitFeeScheduleRepository.findAllByOperatorCodeAndTypeTransactionCode(operator.name(), transactionType.name());
             throwErrorIfScheduleIsNotImplemented(feeSchedules, amount);
         }
 
@@ -70,29 +71,33 @@ public class FeeScheduleService {
         return Helper.feesCalculation(feeSchedules.get(0), amount);
     }
 
-    public Double feesCalculationV2(AccountOperation accountOperation, TransactionOperation transactionType, Operator operator, Double amount) {
+    public Double feesCalculationV2(AccountOperation accountOperation, TransactionOperation transactionType, String operator, Double amount) {
         log.info("feeCalculation({}, {}, {}, {})", accountOperation.getCode(), transactionType, operator, amount);
 
+        FeeSchedule feeSchedule = accountOperation.getFeeSchedule() != null ? accountOperation.getFeeSchedule() : feeScheduleRepository.findByIsDefaultTrue().get();
+
+
         // 1. Rechercher la grille spécifique
-        List<PVitFeeSchedule> feeSchedules = feeScheduleRepository.findAllByOperatorCodeAndTypeTransactionCodeAndOperationAccountId(
-                operator.name(), transactionType.name(), accountOperation.getId());
+        /*List<PVitFeeSchedule> feeSchedules = pvitFeeScheduleRepository.findAllByOperatorCodeAndTypeTransactionCodeAndOperationAccountId(
+                operator, transactionType.name(), accountOperation.getId());*/
+        List<PVitFeeSchedule> feeSchedules = pvitFeeScheduleRepository.findAllByFeeScheduleAndOperatorCodeAndTypeTransactionCodeAndOperationAccountId(
+                feeSchedule, operator, transactionType.name(), accountOperation.getId());
 
         // 2. Si vide, chercher la grille générale (celles sans compte d’opération)
         if (feeSchedules.isEmpty()) {
-            feeSchedules = feeScheduleRepository.findAllByOperatorCodeAndTypeTransactionCodeAndOperationAccountIdIsNull(
-                    operator.name(), transactionType.name());
+            feeSchedules = pvitFeeScheduleRepository.findAllByFeeScheduleAndOperatorCodeAndTypeTransactionCodeAndOperationAccountIdIsNull(feeSchedule, operator, transactionType.name());
 
             if (feeSchedules.isEmpty()) {
                 throw new UnprocessableOperationException(ErrorEnum.FEES_SCHEDULE_NOT_IMPLEMENTED, amount.toString());
             }
         }
 
-        feeSchedules.forEach(feeSchedule -> {
-            if (feeSchedule.getTypeTransactionCode() != null && feeSchedule.getTypeTransactionId() == null)
+        feeSchedules.forEach(pVitFeeSchedule -> {
+            if (pVitFeeSchedule.getTypeTransactionCode() != null && pVitFeeSchedule.getTypeTransactionId() == null)
                 throw new UnprocessableOperationException(ErrorEnum.NULL_TRANSACTION_TYPE_IDENTIFIER);
-            if (feeSchedule.getOperatorCode() != null && feeSchedule.getOperatorId() == null)
+            if (pVitFeeSchedule.getOperatorCode() != null && pVitFeeSchedule.getOperatorId() == null)
                 throw new UnprocessableOperationException(ErrorEnum.NULL_OPERATOR_IDENTIFIER);
-            if (!feeSchedule.getActive()) {
+            if (!pVitFeeSchedule.getActive()) {
                 throw new UnprocessableOperationException(ErrorEnum.FEES_SCHEDULE_NOT_ACTIVE);
             }
         });
@@ -111,17 +116,17 @@ public class FeeScheduleService {
 
 
     public Double getMin(String operatorCode) {
-        Optional<PVitFeeSchedule> feeSchedule = feeScheduleRepository.findAllByOperatorCode(operatorCode).stream().min(Comparator.comparingDouble(PVitFeeSchedule::getMin));
+        Optional<PVitFeeSchedule> feeSchedule = pvitFeeScheduleRepository.findAllByOperatorCode(operatorCode).stream().min(Comparator.comparingDouble(PVitFeeSchedule::getMin));
 
         if (feeSchedule.isPresent()) return feeSchedule.get().getMin();
 
         throw new UnprocessableOperationException(ErrorEnum.FEES_SCHEDULE_NOT_IMPLEMENTED);
     }
 
-    public Double operatorFeesScheduleCalculation(TransactionOperation transactionType, Operator operator, Double amount) {
+    public Double operatorFeesScheduleCalculation(TransactionOperation transactionType, String operator, Double amount) {
         log.info("feesOperatorCalculation({}, {}, {})", transactionType, operator, amount);
 
-        List<OperatorFeeSchedule> feeSchedules = operatorFeeScheduleRepository.findAllByOperatorCodeAndTypeTransactionCode(operator.name(), transactionType.name());
+        List<OperatorFeeSchedule> feeSchedules = operatorFeeScheduleRepository.findAllByOperatorCodeAndTypeTransactionCode(operator, transactionType.name());
 
 
         if (feeSchedules.isEmpty()) {
@@ -177,7 +182,7 @@ public class FeeScheduleService {
         return Helper.repatriationFeesCalculation(feeSchedules, amount);
     }
 
-    private void throwErrorIfScheduleIsNotImplemented(List<? extends FeeSchedule> feeSchedules, Double amount) {
+    private void throwErrorIfScheduleIsNotImplemented(List<? extends SuperFeeSchedule> feeSchedules, Double amount) {
         AtomicReference<Boolean> isBetween = new AtomicReference<>(Boolean.FALSE);
 
         feeSchedules.forEach(feeSchedule -> {
@@ -201,5 +206,37 @@ public class FeeScheduleService {
 
         if (!isBetween.get())
             throw new UnprocessableOperationException(ErrorEnum.FEES_SCHEDULE_NOT_IMPLEMENTED, amount.toString());
+    }
+
+    public PvitFeesResponse getTotalFees(String accountOperationCode, Double amount, TransactionOperation transactionOperation) {
+        log.debug("accountOperationCode={}, amount={}, operation {}", accountOperationCode, amount, transactionOperation);
+
+        AccountOperation accountOperation = accountOperationService.getOneByCode(accountOperationCode);
+        Operator operator = Operator.valueOf(accountOperation.getOperator().getCode());
+
+        Double fees = feesCalculationV2(accountOperation, transactionOperation, operator.name(), amount);
+        Double operatorFees = operatorFeesScheduleCalculation(transactionOperation, operator.name(), amount);
+
+        return PvitFeesResponse.builder()
+                .fees(fees)
+                .operatorFees(operatorFees)
+                .build();
+    }
+
+    public FeesResponseV2 getTotalFees(String accountOperationCode, Double amount, TransactionOperation transactionOperation, String operatorCode) {
+        log.debug("accountOperationCode={}, amount={}, operation {}, operatorCode {}", accountOperationCode, amount, transactionOperation, operatorCode);
+
+        AccountOperation accountOperation = accountOperationService.getOneByCode(accountOperationCode);
+
+        Double fees = feesCalculationV2(accountOperation, transactionOperation, operatorCode, amount);
+        Double operatorFees = operatorFeesScheduleCalculation(transactionOperation, operatorCode, amount);
+
+        Double totalFees = fees + operatorFees;
+        Double totalAmount = totalFees + amount;
+
+        return FeesResponseV2.builder()
+                .fees(totalFees)
+                .totalAmount(totalAmount)
+                .build();
     }
 }

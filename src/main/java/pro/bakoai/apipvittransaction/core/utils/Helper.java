@@ -1,13 +1,17 @@
 package pro.bakoai.apipvittransaction.core.utils;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.persistence.EntityManager;
-import jakarta.persistence.Query;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.codec.binary.Base64;
+import org.apache.commons.io.IOUtils;
+import org.springframework.http.client.ClientHttpResponse;
 import org.springframework.stereotype.Component;
+import pro.bakoai.apipvittransaction.config.AirtelFeeProperties;
 import pro.bakoai.apipvittransaction.consts.Message;
 import pro.bakoai.apipvittransaction.core.LogFile;
+import pro.bakoai.apipvittransaction.core.exceptions.ErrorResponse;
 import pro.bakoai.apipvittransaction.core.exceptions.UnprocessableOperationException;
 import pro.bakoai.apipvittransaction.core.exceptions.enums.ErrorEnum;
 import pro.bakoai.apipvittransaction.entities.*;
@@ -17,19 +21,26 @@ import pro.bakoai.apipvittransaction.enums.*;
 import pro.bakoai.apipvittransaction.repositories.TransactionRepository;
 import pro.bakoai.apipvittransaction.services.FeeScheduleService;
 
+import javax.crypto.Cipher;
+import javax.crypto.spec.GCMParameterSpec;
+import javax.crypto.spec.SecretKeySpec;
 import java.io.BufferedWriter;
 import java.io.File;
+import java.io.IOException;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.nio.file.StandardOpenOption;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Objects;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.stream.Collectors;
 
@@ -55,7 +66,7 @@ public class Helper {
     );
 
 
-    public static Double feesCalculation(FeeSchedule schedule, Double amount) {
+    public static Double feesCalculation(SuperFeeSchedule schedule, Double amount) {
         log.info("Calculating fees for {}", schedule);
 
         AtomicReference<Double> fees = new AtomicReference<>(0.0);
@@ -109,6 +120,10 @@ public class Helper {
         return codeTransaction
                 .concat(DateUtils.toLocalDateOfPattern(now, DateTimeFormatterPattern.ddMMYY))
                 .concat(ref);
+    }
+
+    public static String generateMillisecondRef(String codeTransaction) {
+        return codeTransaction.concat(String.valueOf(Instant.now().toEpochMilli()));
     }
 
     public static String generateUniqueRequestReference(Long number) {
@@ -253,27 +268,7 @@ public class Helper {
         if (accountOperation.getRepatriationAccount() != null && accountOperation.getRepatriationAccount().isActive() && accountOperation.isAutoRepatriation())
             return accountOperation.getRepatriationAccount().getRepatriationAccountType().getName().equals(RepatriationAccountTypeName.MOOV_MERCHANT.getValue());
 
-        /*if (accountOperation.getPhysicalRepatriationAccount() != null && accountOperation.getPhysicalRepatriationAccount().isActive())
-            return accountOperation.getPhysicalRepatriationAccount().getRepatriationAccountType().getName().equals(RepatriationAccountTypeName.MOOV_MERCHANT.getValue()) ||
-                    accountOperation.getPhysicalRepatriationAccount().getRepatriationAccountType().getName().equals(RepatriationAccountTypeName.AIRTEL_MERCHANT.getValue());*/
-
         return false;
-    }
-
-    private static Boolean supportsPhysicalPayment(EntityManager entityManager, Long accountId) {
-        String sql = """
-                    SELECT tt.name FROM type_transaction tt
-                    JOIN operator_type_transaction ott ON ott.type_transaction_id = tt.id
-                    JOIN operation_account_type_transaction oatt ON oatt.operator_type_transaction_id = ott.id
-                    WHERE oatt.operation_account_id = :accountId
-                """;
-
-        Query query = entityManager.createNativeQuery(sql);
-        query.setParameter("accountId", accountId);
-
-        List<String> transactionNames = query.getResultList();
-
-        return transactionNames.stream().anyMatch(name -> name.equalsIgnoreCase("PHYSICAL_PAYMENT"));
     }
 
     public static String getPhoneNumberOfRepatriationAccountFromOperationAccount(AccountOperation accountOperation) {
@@ -318,6 +313,35 @@ public class Helper {
                 .collect(Collectors.joining(", "));
     }
 
+    public static TransactionStatus fromGimacUpdateStatus(String status) {
+        if (Objects.equals(status, "PENDING")) return TransactionStatus.PENDING;
+        else if (Objects.equals(status, "ACCEPTED")) return TransactionStatus.SUCCESS;
+        else if (Objects.equals(status, "REJECTED")) return TransactionStatus.FAILED;
+        else if (Objects.equals(status, "CANCELED")) return TransactionStatus.CANCELED;
+        else if (Objects.equals(status, "SUSPECTED")) return TransactionStatus.AMBIGUOUS;
+
+        return TransactionStatus.AMBIGUOUS;
+    }
+
+    public static TransactionStatus fromGimacInstantStatus(String status) {
+        if (Objects.equals(status, "PENDING")) return TransactionStatus.PENDING;
+        else if (Objects.equals(status, "ACCEPTED")) return TransactionStatus.PENDING;
+        else if (Objects.equals(status, "REJECTED")) return TransactionStatus.FAILED;
+        else if (Objects.equals(status, "CANCELED")) return TransactionStatus.FAILED;
+        else if (Objects.equals(status, "SUSPECTED")) return TransactionStatus.AMBIGUOUS;
+
+        return TransactionStatus.AMBIGUOUS;
+    }
+
+    public static void checkActiveRepatriationAccount(AccountOperation accountOperation) {
+        if (accountOperation.isAutoRepatriation()) {
+            if (accountOperation.getPhysicalRepatriationAccount() != null && !accountOperation.getPhysicalRepatriationAccount().isActive()) {
+                log.error("ERROR: physical repatriation account is not active");
+                throw new UnprocessableOperationException(ErrorEnum.REPATRIATION_ACCOUNT_NOT_ACTIVE);
+            }
+        }
+    }
+
 
     public Long getNextValTransactionSeq() {
         return transactionRepository.findNextTransactionRefSeq();
@@ -343,6 +367,11 @@ public class Helper {
         return generateUniqueTransRef(codeTransaction, nextVal);
     }
 
+    public static String generateQrTransactionReference(EntityManager entityManager) {
+        Long nextVal = getSequenceNextVal(entityManager, SequenceName.TRANSACTION_REF_SEQ.getValue());
+        return generateUniqueTransRef(Const.QR_PAYMENT_CODE, nextVal);
+    }
+
     public static String generateOperatorReferenceId(AbstractTransaction transaction, Long nextValSeq) {
         String codeTransaction = (transaction.getOperation()
                 .equals(TransactionOperation.PAYMENT) || transaction.getOperation().equals(TransactionOperation.PHYSICAL_PAYMENT)) ? Const.PAYMENT_CODE
@@ -352,15 +381,15 @@ public class Helper {
     }
 
     public Double calculateFees(AbstractTransaction transaction, AccountOperation accountOperation) {
-        return feeScheduleService.feesCalculation(accountOperation, transaction.getOperation(), transaction.getOperator(), transaction.getAmount());
+        return 0.0;
     }
 
     public Double calculateOperatorFees(AbstractTransaction transaction) {
-        return feeScheduleService.operatorFeesScheduleCalculation(transaction.getOperation(), transaction.getOperator(), transaction.getAmount());
+        return 0.0;
     }
 
     public Double calculateFees(AbstractTransaction transaction, AccountOperation accountOperation, Operator operator) {
-        return feeScheduleService.feesCalculation(accountOperation, transaction.getOperation(), operator, transaction.getAmount());
+        return 0.0;
     }
 
     public static Double calculateRoundedFees(Double fees) {
@@ -423,6 +452,15 @@ public class Helper {
 
         Double amountReversed = 0.0;
         Double amountSentToOperator = transaction.getAmount();
+
+        if (transaction.getApiSource().equals(ApiSource.GIMAC)) {
+            amountReversed = transaction.getAmount() - (fees+opFees);
+
+            return TransactionAmounts.builder()
+                    .amountToReversed(amountReversed)
+                    .amountSentToOperator(amountSentToOperator)
+                    .build();
+        }
 
         if (transaction.getOperation().equals(TransactionOperation.PAYMENT) || transaction.getOperation().equals(TransactionOperation.PHYSICAL_PAYMENT)) {
 
@@ -539,7 +577,7 @@ public class Helper {
         log.info("Current account balance {}", currentAccountBalance);
         log.info("transaction amount {}", transaction.getAmount());
 
-        if (isRepatriationAccountIsMerchant(entityManager, accountOperation)) return;
+        if (isRepatriationAccountIsMerchant(entityManager, accountOperation) || accountOperation.getCredentialsClientId() != null) return;
 
         if (transaction.getOperation().equals(TransactionOperation.GIVE_CHANGE)) {
             if ((transaction.getCharge().equals(TransactionCharge.CUSTOMER) && transaction.getOpCharge().equals(TransactionCharge.CUSTOMER)) && (transaction.getAmount() > currentAccountBalance)) {
@@ -629,5 +667,202 @@ public class Helper {
                 + LocalDate.now().format(DateTimeFormatter.ofPattern("ddMMyy")) + "." + logFile.getExt();
     }
 
+    public static RepatriationStatus repatriationStatusOf(TransactionStatus status) {
+        if (status.equals(TransactionStatus.SUCCESS)) return RepatriationStatus.SUCCESS;
+        else if (status.equals(TransactionStatus.FAILED)) return RepatriationStatus.FAILED;
+        else return RepatriationStatus.AMBIGUOUS;
+    }
+
+    public static String decrypt(String encryptedData, String secretKey) {
+        byte[] keyBytes = secretKey.getBytes(StandardCharsets.UTF_8);
+        byte[] adjustedKey = new byte[32];
+
+        System.arraycopy(keyBytes, 0, adjustedKey, 0, Math.min(keyBytes.length, 32));
+
+        byte[] decodedData = java.util.Base64.getDecoder().decode(encryptedData);
+
+        byte[] iv = new byte[12];
+        System.arraycopy(decodedData, 0, iv, 0, 12);
+
+        byte[] encryptedBytes = new byte[decodedData.length - 12];
+        System.arraycopy(decodedData, 12, encryptedBytes, 0, encryptedBytes.length);
+
+        try {
+            SecretKeySpec keySpec = new SecretKeySpec(adjustedKey, "AES");
+            Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
+            GCMParameterSpec gcmSpec = new GCMParameterSpec(128, iv);
+            cipher.init(Cipher.DECRYPT_MODE, keySpec, gcmSpec);
+
+            byte[] decryptedBytes = cipher.doFinal(encryptedBytes);
+            return new String(decryptedBytes, StandardCharsets.UTF_8);
+        } catch (Exception e) {
+            log.error("Error while decrypting", e);
+            throw new UnprocessableOperationException(ErrorEnum.INTERNAL_SERVER_ERROR);
+        }
+    }
+
+
+    public static TransactionAmounts calculateAirtelAmounts(
+            AbstractTransaction transaction,
+            Double pvitFees,               // CT
+            AirtelFeeProperties properties // taux
+    ) {
+        Double montant = transaction.getAmount();
+        Double ct = roundUp(pvitFees);
+        Double tauxCA = properties.getCommissionFeeRate();
+        System.out.println(tauxCA);
+
+        TransactionCharge ownerCharge = transaction.getCharge();
+        TransactionCharge opCharge = transaction.getOpCharge();
+
+        Double push;
+        Double ca;
+        Double cpvit;
+        Double montantMarchand;
+        Double o = 0.0;
+
+        if (ownerCharge == TransactionCharge.CUSTOMER && opCharge == TransactionCharge.CUSTOMER) {
+            push = roundUp(montant + ct);
+            o = push * tauxCA;
+            ca = roundUp(push * tauxCA);
+            cpvit = roundUp(ct - ca);
+            montantMarchand = roundUp(montant);
+
+        } else if (ownerCharge == TransactionCharge.MERCHANT && opCharge == TransactionCharge.MERCHANT) {
+            push = roundUp(montant / 1.01);
+            o = push * tauxCA;
+            ca = roundUp(push * tauxCA);
+            cpvit = roundUp(ct - ca);
+            montantMarchand = roundUp(montant - ct - o);
+
+        } else if (ownerCharge == TransactionCharge.CUSTOMER && opCharge == TransactionCharge.MERCHANT) {
+            push = roundUp((montant + ct) / 1.01);
+            o = push * tauxCA;
+            ca = roundUp(push * tauxCA);
+            cpvit = roundUp(ct - ca);
+            montantMarchand = roundUp(montant - o);
+
+        } else if (ownerCharge == TransactionCharge.MERCHANT && opCharge == TransactionCharge.CUSTOMER) {
+            push = roundUp(montant);
+            o = push * tauxCA;
+            ca = roundUp(push * tauxCA);
+            cpvit = roundUp(ct - ca);
+            montantMarchand = roundUp(montant - ct);
+
+        } else {
+            throw new UnsupportedOperationException("Cas de facturation Airtel non supporté");
+        }
+
+        log.info("AIRTEL | M: {}, CT: {}, PUSH: {}, O: {}, CA ({}): {}, CPVIT: {}, MARCHAND: {}",
+                montant, ct, push, o, tauxCA, ca, cpvit, montantMarchand);
+
+        return TransactionAmounts.builder()
+                .amountToReversed(montantMarchand)
+                .amountSentToOperator(push)
+                .cpvit(cpvit)
+                .airtelOpFees(o)
+                .build();
+    }
+
+
+    private static Double roundUp(Double value) {
+//        return Math.ceil(value * 100.0) / 100.0;
+        return BigDecimal.valueOf(value)
+                .setScale(2, RoundingMode.HALF_UP)
+                .doubleValue();
+//        return value;
+    }
+
+
+    public static TransactionAmounts getTransactionAmount(AbstractTransaction transaction, Double fees, Double opFees, AirtelFeeProperties properties) {
+
+        if (transaction.getOperation().equals(TransactionOperation.PAYMENT)
+                || transaction.getOperation().equals(TransactionOperation.PHYSICAL_PAYMENT)) {
+
+            if (transaction.getOperator().equals(Operator.AIRTEL_MONEY)) {
+                return calculateAirtelAmounts(transaction, fees, properties);
+            }
+
+            TransactionCharge ownerCharge = transaction.getCharge();
+            TransactionCharge opCharge = transaction.getOpCharge();
+
+            Double amountReversed = 0.0;
+            Double amountSentToOperator = transaction.getAmount();
+
+            if (ownerCharge == TransactionCharge.MERCHANT && opCharge == TransactionCharge.MERCHANT) {
+                amountReversed = transaction.getAmount() - (fees + opFees);
+            }
+
+            if (ownerCharge == TransactionCharge.MERCHANT && opCharge != TransactionCharge.MERCHANT) {
+                amountReversed = transaction.getAmount() - fees;
+            }
+
+            if (ownerCharge != TransactionCharge.MERCHANT && opCharge != TransactionCharge.MERCHANT) {
+                amountReversed = transaction.getAmount();
+                amountSentToOperator = transaction.getAmount() + fees;
+            }
+
+            if (ownerCharge != TransactionCharge.MERCHANT && opCharge == TransactionCharge.MERCHANT) {
+                amountReversed = transaction.getAmount() - opFees;
+                amountSentToOperator = transaction.getAmount() + (fees - opFees);
+            }
+
+            return TransactionAmounts.builder()
+                    .amountToReversed(amountReversed)
+                    .amountSentToOperator(amountSentToOperator)
+                    .build();
+        }
+
+        throw new UnsupportedOperationException("Type d'opération non supporté.");
+    }
+
+    public static String removeAccPrefix(String input) {
+        if (input != null && input.startsWith("ACC_")) {
+            return input.substring(4);
+        }
+        return input;
+    }
+
+    public static String addAccPrefix(String input) {
+        if (input != null && !input.startsWith("ACC_")) {
+            return "ACC_" + input;
+        }
+        return input;
+    }
+
+    public static String removeUnderscore(String input) {
+        if (input != null) {
+            return input.replace("ACC_", "ACC");
+        }
+        return input;
+    }
+
+    public static String addUnderscoreAfterAcc(String input) {
+        if (input != null && input.startsWith("ACC") && !input.startsWith("ACC_")) {
+            return input.replaceFirst("ACC", "ACC_");
+        }
+        return input;
+    }
+
+
+
+
+    public static void throwRightError(ClientHttpResponse response, ObjectMapper objectMapper) {
+        try {
+            String body = IOUtils.toString(response.getBody(), StandardCharsets.UTF_8);
+            log.info("Error => {} ", body);
+            ErrorResponse errorResponse = objectMapper.readValue(body, ErrorResponse.class);
+            throw new UnprocessableOperationException(errorResponse);
+        } catch (IOException exception) {
+            log.error("Error while parsing visaResponse body", exception);
+            throw new UnprocessableOperationException(ErrorEnum.INTERNAL_SERVER_ERROR);
+        }
+    }
+
+    /*public static boolean isGimacAccountOperation(AccountOperation account) {
+        if (account == null) return false;
+
+        return
+    }*/
 
 }

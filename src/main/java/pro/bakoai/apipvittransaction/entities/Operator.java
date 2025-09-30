@@ -23,4 +23,13 @@ public class Operator {
 
     @Column(name = "ACTIVE")
     private boolean active;
+
+    @Column(name = "PARTICIPANT_CODE")
+    private String participantCode;
+
+    @Column(name = "TYPE")
+    private String type;
+
+    @Column(name = "IS_DEFAULT")
+    private boolean primary;
 }

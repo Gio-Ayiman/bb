@@ -16,4 +16,7 @@ public class CollectionAirtelRequest {
     private Double amount;
     private String transactionId;
     private MerchantRequest merchant;
+    private String clientId;
+    private String clientSecret;
+    private String pin;
 }

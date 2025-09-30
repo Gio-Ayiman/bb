@@ -42,4 +42,13 @@ public class ApiBomService {
                 .retrieve()
                 .body(String.class);
     }
+
+    public String pvitCaisseOperators() {
+        log.info("## ApiBomService.pvitCaisseOperators()");
+
+        return restClient.get()
+                .uri("/v1/pvit-caisse/operators")
+                .retrieve()
+                .body(String.class);
+    }
 }

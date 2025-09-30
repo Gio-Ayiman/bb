@@ -17,4 +17,8 @@ public class PvitCaisseService {
     public String login(PvitCaisseLogin login) {
         return apiBomService.pvitCaisseLogin(login);
     }
+
+    public String getOperators() {
+        return apiBomService.pvitCaisseOperators();
+    }
 }

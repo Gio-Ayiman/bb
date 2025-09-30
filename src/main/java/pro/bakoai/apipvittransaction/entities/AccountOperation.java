@@ -4,7 +4,6 @@ import jakarta.persistence.*;
 import lombok.*;
 
 import java.time.LocalDateTime;
-import java.util.List;
 
 @Entity
 @Getter
@@ -29,9 +28,6 @@ public class AccountOperation {
 
     @Column(name = "ENVIRONMENT")
     private String environment;
-
-    /*@Column(name = "MERCHANT_ACCOUNT_ID")
-    private Long merchantAccount;*/
 
     @Column(name = "CREATED_AT")
     private LocalDateTime createdAt;
@@ -78,4 +74,27 @@ public class AccountOperation {
     @ManyToOne
     @JoinColumn(name = "operator_id", referencedColumnName = "id")
     private Operator operator;
+
+    @Column(name = "CREDENTIALS_CLIENT_ID")
+    private String credentialsClientId;
+
+    @Column(name = "CREDENTIALS_CLIENT_SECRET")
+    private String credentialsClientSecret;
+
+    @Column(name = "CREDENTIALS_CLIENT_PIN")
+    private String credentialsPin;
+
+    @Column(name = "CREDENTIALS_MERCHANT_NUMBER")
+    private String credentialsMerchantNumber;
+
+    @Column(name = "ALIAS", length = 6)
+    private String alias;
+
+    @ManyToOne
+    @JoinColumn(name = "FEE_SCHEDULE_ID", referencedColumnName = "ID")
+    private FeeSchedule feeSchedule;
+
+    @ManyToOne
+    @JoinColumn(name = "CITY_ID", referencedColumnName = "ID")
+    private City city;
 }

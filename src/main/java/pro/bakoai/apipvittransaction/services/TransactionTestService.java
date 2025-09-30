@@ -83,7 +83,7 @@ public class TransactionTestService {
             mess = String.format(Message.GIVE_CHANGE_PAYMENT_SUCCESSFUL, transactionTest.getTransactionId());
             statusCode = 200;
         } else if (transactionTest.getOperation().equals(TransactionOperation.GIVE_CHANGE) && transactionTest.getStatus().equals(TransactionStatus.FAILED)) {
-            mess = String.format(Message.GIVE_CHANGE_PAYMENT_FAILED, transactionTest.getTransactionId());
+            mess = String.format(Message.GIVE_CHANGE_FAILED, transactionTest.getTransactionId());
             statusCode = 400;
         }
 

@@ -7,6 +7,7 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 import pro.bakoai.apipvittransaction.entities.AccountOperation;
 import pro.bakoai.apipvittransaction.entities.Transaction;
+import pro.bakoai.apipvittransaction.entities.TransactionFinal;
 import pro.bakoai.apipvittransaction.enums.Operator;
 import pro.bakoai.apipvittransaction.enums.TransactionOperation;
 import pro.bakoai.apipvittransaction.enums.TransactionStatus;
@@ -21,6 +22,7 @@ public interface TransactionRepository extends JpaRepository<Transaction, Long> 
     Optional<Transaction> findByTransactionId(String transactionId);
 
     Optional<Transaction> findByTransactionIdAndAccountOperationMerchantIdAndOperation(String transactionId, Long merchantId, TransactionOperation operation);
+    Optional<Transaction> findByTransactionIdAndAccountOperation_Merchant_IdAndOperation(String transactionId, Long merchantId, TransactionOperation operation);
 
     Optional<Transaction> findByOperatorTransactionId(String transactionRef);
 
@@ -85,4 +87,18 @@ public interface TransactionRepository extends JpaRepository<Transaction, Long> 
     List<Transaction> findAllByAccountOperationAndStatusAndOperationAndCheckedAndMerchantFinalTransactionFalse(AccountOperation accountOperation, TransactionStatus transactionStatus, TransactionOperation operation, boolean isChecked);
     @Query("SELECT COALESCE(SUM(t.amountReversed), 0) FROM Transaction t WHERE t.accountOperation = :accountOperation AND t.status != 'FAILED' AND t.checked = false AND t.operation = 'GIVE_CHANGE' AND t.merchantFinalTransaction = false ")
     Double sumUnchecked(@Param("accountOperation") AccountOperation accountOperation);
+
+    Optional<Transaction> findByPurchaseReference(String purchaseReference);
+
+    Optional<Transaction> findByVoucherReference(String voucherCode);
+
+    @Query("SELECT t FROM Transaction t " +
+            "WHERE t.transactionId = :transactionId " +
+            "AND t.accountOperation.merchant.id = :merchantId " +
+            "AND t.operation = :operation")
+    Optional<Transaction> findByTransactionIdAndMerchantAndOperation(
+            @Param("transactionId") String transactionId,
+            @Param("merchantId") Long merchantId,
+            @Param("operation") TransactionOperation operation
+    );
 }

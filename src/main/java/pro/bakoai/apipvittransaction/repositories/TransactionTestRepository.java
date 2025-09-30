@@ -7,6 +7,7 @@ import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
+import pro.bakoai.apipvittransaction.entities.TransactionFinal;
 import pro.bakoai.apipvittransaction.entities.TransactionTest;
 import pro.bakoai.apipvittransaction.enums.TransactionOperation;
 import pro.bakoai.apipvittransaction.enums.TransactionStatus;
@@ -39,4 +40,16 @@ public interface TransactionTestRepository extends JpaRepository<TransactionTest
             @Param("status") TransactionStatus transactionStatus,
             @Param("checked") boolean checked,
             Pageable pageable);
+
+    Optional<TransactionTest> findByTransactionIdAndAccountOperation_Merchant_IdAndOperation(String transactionId, Long merchantId, TransactionOperation operation);
+
+    @Query("SELECT t FROM TransactionTest t " +
+            "WHERE t.transactionId = :transactionId " +
+            "AND t.accountOperation.merchant.id = :merchantId " +
+            "AND t.operation = :operation")
+    Optional<TransactionTest> findByTransactionIdAndMerchantAndOperation(
+            @Param("transactionId") String transactionId,
+            @Param("merchantId") Long merchantId,
+            @Param("operation") TransactionOperation operation
+    );
 }

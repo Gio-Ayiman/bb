@@ -9,8 +9,11 @@ import pro.bakoai.apipvittransaction.enums.RepatriationStatus;
 import pro.bakoai.apipvittransaction.enums.Type;
 
 import java.util.List;
+import java.util.Optional;
 
 @Repository
 public interface SystemAccountAuditRepository extends JpaRepository<SystemAccountAudit, Long> {
     List<SystemAccountAudit> findByModeAndTypeAndStatusAndOperator(RepatriationMode mode, Type type, RepatriationStatus status, Operator operator);
+
+    Optional<SystemAccountAudit> findByReference(String reference);
 }

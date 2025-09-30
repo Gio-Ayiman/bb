@@ -5,9 +5,9 @@ import jakarta.persistence.PersistenceContext;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.context.ApplicationEvent;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
+import pro.bakoai.apipvittransaction.config.AirtelFeeProperties;
 import pro.bakoai.apipvittransaction.config.NotificationProperties;
 import pro.bakoai.apipvittransaction.core.exceptions.UnprocessableOperationException;
 import pro.bakoai.apipvittransaction.core.exceptions.enums.ErrorEnum;
@@ -15,12 +15,14 @@ import pro.bakoai.apipvittransaction.core.utils.Helper;
 import pro.bakoai.apipvittransaction.entities.*;
 import pro.bakoai.apipvittransaction.entities.dtos.InternalTransactionStatusDto;
 import pro.bakoai.apipvittransaction.entities.dtos.NotificationDto;
-import pro.bakoai.apipvittransaction.enums.*;
+import pro.bakoai.apipvittransaction.entities.request.v2.GimacRequest;
+import pro.bakoai.apipvittransaction.entities.request.v2.GimacResponseCallback;
 import pro.bakoai.apipvittransaction.enums.Operator;
-import pro.bakoai.apipvittransaction.event.MerchantCallbackEvent;
+import pro.bakoai.apipvittransaction.enums.*;
 import pro.bakoai.apipvittransaction.event.SendCallbackEvent;
 import pro.bakoai.apipvittransaction.event.TransactionStatusChangeFromCallbackEvent;
 import pro.bakoai.apipvittransaction.http.config.ApplicationProperties;
+import pro.bakoai.apipvittransaction.repositories.ConfigPropertiesRepository;
 import pro.bakoai.apipvittransaction.utils.NotificationUtil;
 
 import java.time.LocalDateTime;
@@ -36,13 +38,17 @@ public class TransactionDispatcherService {
     private final TransactionWebServiceV2 transactionWebService;
     private final CommonTransactionService commonTransactionService;
     private final ApplicationProperties applicationProperties;
+    private final AirtelFeeProperties airtelFeeProperties;
     private final ApplicationEventPublisher eventPublisher;
+    private final OperatorService operatorService;
+    private final ConfigPropertiesRepository configPropertiesRepository;
+
 
     @PersistenceContext
     private EntityManager entityManager;
 
     public Object dispatchTransaction(TransactionRequest request) {
-        log.info("TransactionDispatcherService.dispatchTransaction()");
+        log.info("request: {}", request);
 
         commonTransactionService.checkTransactionReference(request.getTransRef(), request.getTransAccountOperation(), request.getTransOperation());
         Boolean isTestAccount = commonTransactionService.isTestAccount(request.getTransAccountOperation());
@@ -65,17 +71,29 @@ public class TransactionDispatcherService {
     public Transaction initiateTransaction(TransactionRequest request) {
         AccountOperation accountOperation = commonTransactionService.getAccountOperationFromRequest(request);
 
-        if (request.getTransAmount() + accountOperation.getBalance() > accountOperation.getMaxBalance()) {
-            log.error("### ERROR TransactionWebService.createWebTransaction() : Operation Account balance has been reached");
-            throw new UnprocessableOperationException(ErrorEnum.OPERATION_ACCOUNT_BALANCE_REACHED);
+        if (!request.getTransOperation().equals(TransactionOperation.GIVE_CHANGE)) {
+            if (request.getTransAmount() + accountOperation.getBalance() > accountOperation.getMaxBalance()) {
+                log.error("### ERROR TransactionWebService.createWebTransaction() : Operation Account balance has been reached");
+                throw new UnprocessableOperationException(ErrorEnum.OPERATION_ACCOUNT_BALANCE_REACHED);
+            }
         }
 
-        Transaction transaction = commonTransactionService.createTransactionFromRequest(request, accountOperation);
+        ApiSource apiSource = request.getParticipantCode() != null ? ApiSource.GIMAC : ApiSource.PRIVATE;
+        Transaction transaction = commonTransactionService.createTransactionFromRequest(request, accountOperation, apiSource);
 
         Double fees = Helper.calculateRoundedFees(commonTransactionService.calculateFees(transaction, accountOperation));
         Double opFees = Helper.calculateRoundedFees(commonTransactionService.calculateOperatorFees(transaction));
 
-        TransactionAmounts transactionAmounts = Helper.getTransactionAmount(transaction, fees, opFees);
+        Optional<ConfigProperties> newAirtelFeesCalculation = configPropertiesRepository.findByKey(ConfigKey.NEW_AIRTEL_FEES_CALCULATION.name());
+        boolean isNewAirtelFeesCalculation = newAirtelFeesCalculation.filter(configProperties -> Boolean.parseBoolean(configProperties.getValue())).isPresent();
+        TransactionAmounts transactionAmounts;
+
+        if (isNewAirtelFeesCalculation) {
+            transactionAmounts = Helper.getTransactionAmount(transaction, fees, opFees, airtelFeeProperties);
+        } else {
+            transactionAmounts = Helper.getTransactionAmount(transaction, fees, opFees);
+        }
+
         log.info("TRANSACTION AMOUNT => {}", transactionAmounts);
 
         if (request.getTransService().equals(pro.bakoai.apipvittransaction.enums.Service.VISA_MASTERCARD))
@@ -88,13 +106,21 @@ public class TransactionDispatcherService {
         transaction.setAccountOperation(accountOperation);
         transaction.setAmountReversed(Math.abs(transactionAmounts.getAmountToReversed()));
         transaction.setAmountSentToOperator(Math.abs(transactionAmounts.getAmountSentToOperator()));
+        if (request.getTransOperator().equals(Operator.AIRTEL_MONEY)) {
+            transaction.setOpFees(transactionAmounts.getAirtelOpFees());
+            transaction.setCpvit(transactionAmounts.getCpvit());
+        }
+
         transaction.setMerchantFinalTransaction(Boolean.FALSE);
 
 
-//        Double currentAccountBalance = commonTransactionService.getCurrentBalance(accountOperation);
         Double currentAccountBalance = Helper.getCurrentAccountBalance(entityManager, accountOperation);
         Helper.checkAccountBalance(transaction, accountOperation, fees, opFees, currentAccountBalance, entityManager);
-        Helper.checkMinAmount(transaction.getAmountSentToOperator(), commonTransactionService.getMinAmount(transaction.getOperator()));
+        Helper.checkActiveRepatriationAccount(accountOperation);
+
+        Helper.checkMinAmount(transaction.getAmount(), commonTransactionService.getMinAmount(transaction.getOperator().name()));
+
+
 
         if (Helper.isRepatriationAccountIsMerchant(entityManager, accountOperation)) {
             log.info("PHYSICAL MERCHANT TRANSACTION");
@@ -103,7 +129,7 @@ public class TransactionDispatcherService {
             transaction.setChecked(Boolean.TRUE);
         }
 
-        if (transaction.getOperation().equals(TransactionOperation.PHYSICAL_PAYMENT)) {
+        if ((transaction.getOperation().equals(TransactionOperation.PHYSICAL_PAYMENT) && request.getParticipantCode() == null) || accountOperation.getCredentialsClientId() != null) {
             transaction.setMerchantFinalTransaction(Boolean.TRUE);
             transaction.setChecked(Boolean.TRUE);
         }
@@ -123,6 +149,11 @@ public class TransactionDispatcherService {
 
     public Object processRestTransaction(TransactionRequest request) {
         Transaction transaction = initiateTransaction(request);
+
+        if (request.getParticipantCode() != null) {
+            pro.bakoai.apipvittransaction.entities.Operator operator = operatorService.findOperatorByCode(transaction.getOperator().name());
+            return transactionService.processGimacTransaction(transaction, request.getParticipantCode(), operator.getType());
+        }
 
         switch (transaction.getOperator()) {
             case AIRTEL_MONEY -> {
@@ -200,6 +231,7 @@ public class TransactionDispatcherService {
 
 //    @Transactional
     public AbstractTransaction updateTransactionStatus(AbstractTransaction transaction, InternalTransactionStatusDto status) {
+        transaction.setVoucherReference(status.getVoucherCode());
         transaction.setStatus(status.getStatus());
         transaction.setUpdatedAt(LocalDateTime.now());
         transaction.setUpdatedBy("CALLBACK OR REFRESH STATUS");
@@ -288,5 +320,18 @@ public class TransactionDispatcherService {
         }
 
         return notificationDto;
+    }
+
+    public GimacResponseCallback handleGimacCallback(GimacRequest callback) {
+        return transactionService.handleGimacCallback(callback);
+    }
+
+    public AbstractTransaction findByPurchaseReference(String purchaseReference) {
+        Optional<AbstractTransaction> trans = transactionService.findByPurchaseReference(purchaseReference);
+        if (trans.isPresent()) {
+            return trans.get();
+        }
+
+        throw new UnprocessableOperationException(ErrorEnum.TRANSACTION_NOT_FOUND);
     }
 }

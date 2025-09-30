@@ -346,7 +346,7 @@ public class TransactionService {
 //            updateTransactionV2(response.getOriginatorTransactionId(), TransactionStatus.valueOf(response.getStatus()), Const.SYSTEM, null);
             message = response.getStatus().equals(TransactionStatus.SUCCESS.name()) ?
                     String.format(Message.GIVE_CHANGE_PAYMENT_SUCCESSFUL, transaction.getTransactionId()) :
-                    String.format(Message.GIVE_CHANGE_PAYMENT_FAILED, transaction.getTransactionId());
+                    String.format(Message.GIVE_CHANGE_FAILED, transaction.getTransactionId());
         }
         return message;
     }

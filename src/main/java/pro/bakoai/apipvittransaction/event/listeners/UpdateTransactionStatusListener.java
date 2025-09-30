@@ -39,19 +39,20 @@ public class UpdateTransactionStatusListener {
                         new TransactionSynchronization() {
                             @Override
                             public void afterCommit() {
-                                executePostCommitActions(transaction, event.getStatusResponse().getStatus());
+                                executePostCommitActions(transaction);
                             }
                         }
                 );
             } else {
-                executePostCommitActions(transaction, event.getStatusResponse().getStatus());
+                executePostCommitActions(transaction);
             }
+
+            publishRepatriationEvent(transaction, event.getStatusResponse().getStatus());
         }
 
     }
 
-    private void executePostCommitActions(AbstractTransaction transaction, TransactionStatus status) {
-        publishRepatriationEvent(transaction, status);
+    private void executePostCommitActions(AbstractTransaction transaction) {
         eventPublisher.publishEvent(new SendCallbackEvent(this, transaction.getOperatorTransactionId()));
     }
 
@@ -70,5 +71,6 @@ public class UpdateTransactionStatusListener {
         } catch (Exception e) {
             log.error("Error on repatriation ", e);
         }
+
     }
 }

@@ -3,20 +3,15 @@ package pro.bakoai.apipvittransaction.core.exceptions;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.exception.ExceptionUtils;
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.HttpStatusCode;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.MethodArgumentNotValidException;
-import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
-import org.springframework.web.context.request.WebRequest;
-import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 import pro.bakoai.apipvittransaction.core.exceptions.enums.ErrorEnum;
 
 import java.time.LocalDateTime;
 import java.util.HashSet;
-import java.util.List;
 import java.util.Set;
 
 @Slf4j
@@ -76,6 +71,20 @@ public class ExceptionMappers {
         return ResponseEntity
                 .status(errorEnum.getHttpStatusCode())
                 .body(error);
+    }
+
+    @ExceptionHandler(value = GimacException.class)
+    public ResponseEntity<GimacErrorResponse> map(GimacException e) {
+        GimacErrorResponse response = GimacErrorResponse.builder()
+                .error(e.getError())
+                .errorDescription(e.getError_description())
+                .build();
+
+        log.error("Error {} : {}", e.getError(), response.getErrorDescription());
+
+        return ResponseEntity
+                .status(HttpStatus.BAD_REQUEST)
+                .body(response);
     }
 
 
