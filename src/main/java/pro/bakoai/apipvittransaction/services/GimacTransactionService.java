@@ -177,7 +177,7 @@ public class GimacTransactionService {
                 throw new GimacException("MERCHANT_NOT_ACTIVE", "This merchant is not active : " + request.getWalletDestination());
             }
 
-            Optional<Operator> operator = operatorRepository.findByParticipantCode(request.getFromMember());
+            Optional<Operator> operator = operatorRepository.findByParticipantCodeAndPrimaryIsTrue(request.getFromMember());
 
             if (operator.isEmpty()) {
                 log.error("Operator not found {}", request.getFromMember());
