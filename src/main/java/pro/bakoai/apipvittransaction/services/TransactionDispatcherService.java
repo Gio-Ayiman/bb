@@ -88,8 +88,8 @@ public class TransactionDispatcherService {
         boolean isNewAirtelFeesCalculation = newAirtelFeesCalculation.filter(configProperties -> Boolean.parseBoolean(configProperties.getValue())).isPresent();
         TransactionAmounts transactionAmounts;
 
-        if (isNewAirtelFeesCalculation) {
-            transactionAmounts = Helper.getTransactionAmount(transaction, fees, opFees, airtelFeeProperties);
+        if (isNewAirtelFeesCalculation && !request.getTransOperation().equals(TransactionOperation.GIVE_CHANGE) && request.getTransOperator().equals(Operator.AIRTEL_MONEY)) {
+            transactionAmounts = Helper.calculateAirtelAmounts(transaction, fees, airtelFeeProperties);
         } else {
             transactionAmounts = Helper.getTransactionAmount(transaction, fees, opFees);
         }
@@ -106,8 +106,9 @@ public class TransactionDispatcherService {
         transaction.setAccountOperation(accountOperation);
         transaction.setAmountReversed(Math.abs(transactionAmounts.getAmountToReversed()));
         transaction.setAmountSentToOperator(Math.abs(transactionAmounts.getAmountSentToOperator()));
+
         if (request.getTransOperator().equals(Operator.AIRTEL_MONEY)) {
-            transaction.setOpFees(transactionAmounts.getAirtelOpFees());
+            if (!request.getTransOperation().equals(TransactionOperation.GIVE_CHANGE)) transaction.setOpFees(transactionAmounts.getAirtelOpFees());
             transaction.setCpvit(transactionAmounts.getCpvit());
         }
 
