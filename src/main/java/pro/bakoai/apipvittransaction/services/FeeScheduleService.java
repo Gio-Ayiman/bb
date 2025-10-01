@@ -80,17 +80,21 @@ public class FeeScheduleService {
         // 1. Rechercher la grille spécifique
         /*List<PVitFeeSchedule> feeSchedules = pvitFeeScheduleRepository.findAllByOperatorCodeAndTypeTransactionCodeAndOperationAccountId(
                 operator, transactionType.name(), accountOperation.getId());*/
-        List<PVitFeeSchedule> feeSchedules = pvitFeeScheduleRepository.findAllByFeeScheduleAndOperatorCodeAndTypeTransactionCodeAndOperationAccountId(
-                feeSchedule, operator, transactionType.name(), accountOperation.getId());
+        /*List<PVitFeeSchedule> feeSchedules = pvitFeeScheduleRepository.findAllByFeeScheduleAndOperatorCodeAndTypeTransactionCodeAndOperationAccountId(
+                feeSchedule, operator, transactionType.name(), accountOperation.getId());*/
+
+        List<PVitFeeSchedule> feeSchedules = pvitFeeScheduleRepository.findAllByFeeScheduleIdAndOperatorCodeAndTypeTransactionCode(
+                feeSchedule.getId(), operator, transactionType.name()
+        );
 
         // 2. Si vide, chercher la grille générale (celles sans compte d’opération)
         if (feeSchedules.isEmpty()) {
+            throw new UnprocessableOperationException(ErrorEnum.FEES_SCHEDULE_NOT_IMPLEMENTED, amount.toString());
+        }
+        /*if (feeSchedules.isEmpty()) {
             feeSchedules = pvitFeeScheduleRepository.findAllByFeeScheduleAndOperatorCodeAndTypeTransactionCodeAndOperationAccountIdIsNull(feeSchedule, operator, transactionType.name());
 
-            if (feeSchedules.isEmpty()) {
-                throw new UnprocessableOperationException(ErrorEnum.FEES_SCHEDULE_NOT_IMPLEMENTED, amount.toString());
-            }
-        }
+        }*/
 
         feeSchedules.forEach(pVitFeeSchedule -> {
             if (pVitFeeSchedule.getTypeTransactionCode() != null && pVitFeeSchedule.getTypeTransactionId() == null)
