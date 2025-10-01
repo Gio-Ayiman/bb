@@ -31,45 +31,6 @@ public class FeeScheduleService {
     private final AccountOperationService accountOperationService;
     private final FeeScheduleRepository feeScheduleRepository;
 
-    @Deprecated
-    public Double feesCalculation(AccountOperation accountOperation, TransactionOperation transactionType, Operator operator, Double amount) {
-        log.info("feeCalculation({}, {}, {}, {})", accountOperation.getCode(), transactionType, operator, amount);
-        List<PVitFeeSchedule> feeSchedules = pvitFeeScheduleRepository.findAllByOperatorCodeAndTypeTransactionCodeAndOperationAccountId(operator.name(), transactionType.name(), accountOperation.getId());
-
-        AtomicReference<Boolean> amountIsInSchedule = new AtomicReference<>(Boolean.FALSE);
-
-        if (!feeSchedules.isEmpty()) {
-            feeSchedules.forEach(feeSchedule -> {
-                if (Helper.isBetween(amount, feeSchedule.getMin(), feeSchedule.getMax()))
-                    amountIsInSchedule.updateAndGet(v -> Boolean.TRUE);
-            });
-
-            log.info("amount is in schedule {}", amountIsInSchedule.get());
-
-            if (!amountIsInSchedule.get()) {
-                throwErrorIfScheduleIsNotImplemented(feeSchedules, amount);
-            }
-        }
-
-        if (feeSchedules.isEmpty()) {
-            feeSchedules = pvitFeeScheduleRepository.findAllByOperatorCodeAndTypeTransactionCode(operator.name(), transactionType.name());
-            throwErrorIfScheduleIsNotImplemented(feeSchedules, amount);
-        }
-
-
-        feeSchedules.forEach(feeSchedule -> {
-            if (feeSchedule.getTypeTransactionCode() != null && feeSchedule.getTypeTransactionId() == null)
-                throw new UnprocessableOperationException(ErrorEnum.NULL_TRANSACTION_TYPE_IDENTIFIER);
-            if (feeSchedule.getOperatorCode() != null && feeSchedule.getOperatorId() == null)
-                throw new UnprocessableOperationException(ErrorEnum.NULL_OPERATOR_IDENTIFIER);
-
-            if (!feeSchedule.getActive()) {
-                throw new UnprocessableOperationException(ErrorEnum.FEES_SCHEDULE_NOT_ACTIVE);
-            }
-        });
-
-        return Helper.feesCalculation(feeSchedules.get(0), amount);
-    }
 
     public Double feesCalculationV2(AccountOperation accountOperation, TransactionOperation transactionType, String operator, Double amount) {
         log.info("feeCalculation({}, {}, {}, {})", accountOperation.getCode(), transactionType, operator, amount);
