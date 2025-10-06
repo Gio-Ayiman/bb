@@ -248,8 +248,9 @@ public class StatusService {
     private TransactionStatus normalizeGimacTransactionStatus(String intent, String responseStatus) {
         if (intent.equals("request_to_pay")) {
             return switch (responseStatus) {
-                case "FAILED" -> TransactionStatus.FAILED;
+                case "REJECTED" -> TransactionStatus.FAILED;
                 case "CANCELED" -> TransactionStatus.CANCELED;
+                case "SUSPECTED" -> TransactionStatus.AMBIGUOUS;
                 default -> TransactionStatus.PENDING;
             };
         }
