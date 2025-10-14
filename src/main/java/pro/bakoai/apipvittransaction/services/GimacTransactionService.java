@@ -184,6 +184,8 @@ public class GimacTransactionService {
                 throw new GimacException("OPERATOR_NOT_FOUND", "This operator is not found :" + request.getFromMember());
             }
 
+            // TODO ajouter la vérification de l'opérateur activé sur un compte d'opération
+
             // TODO : verifier l'unicite d'issuerTransactionRef
             Optional<QrTransaction> qrTransaction;
             boolean qrIsDynamic = false;

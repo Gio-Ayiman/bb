@@ -137,7 +137,7 @@ public class CronService {
         Double amount = transactionList.stream()
                 .mapToDouble(tx -> {
                     try {
-                        if(tx.getOperator().equals(Operator.AIRTEL_MONEY)) {
+                        if(tx.getOperator().equals(Operator.AIRTEL_MONEY) && !operation.equals(TransactionOperation.GIVE_CHANGE)) {
                             return tx.getCpvit();
                         } else {
                             return tx.getFees();
