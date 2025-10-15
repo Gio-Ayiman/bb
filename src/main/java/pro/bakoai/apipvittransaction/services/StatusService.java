@@ -76,7 +76,7 @@ public class StatusService {
     }
 
 
-    public void cronRefreshPendingStatus(int transactionLimit, int startMinutes, int endMinutes, TransactionStatus status, Operator operator, TransactionOperation operation) {
+    public void cronRefreshPendingStatus(int transactionLimit, int startMinutes, int endMinutes, TransactionStatus status) {
         log.debug("#### StatusService.cronGetStatus({}, {}, {}, {}) ##########", transactionLimit, startMinutes, endMinutes, status);
         Pageable pageable = PageRequest.of(0, transactionLimit);
 
@@ -84,19 +84,33 @@ public class StatusService {
         log.debug("endMinutes {}", LocalDateTime.now().minusMinutes(endMinutes).withNano(0));
 
 
-        /*List<Transaction> transactions = transactionRepository.findTransactionsWithinDateRange(Arrays.asList(TransactionStatus.PENDING, TransactionStatus.AMBIGUOUS),
+        List<Transaction> transactions = transactionRepository.findTransactionsWithinDateRange(Arrays.asList(TransactionStatus.PENDING, TransactionStatus.AMBIGUOUS),
                 LocalDateTime.now().minusMinutes(startMinutes).withNano(0),
                 LocalDateTime.now().minusMinutes(endMinutes).withNano(0),
-                pageable);*/
+                pageable);
+
+        transactions.forEach(transaction -> {
+            InternalTransactionStatusDto st = getTransactionStatus(transaction);
+            log.info("Status {}", st);
+            proceedStatusV2(transaction, st);
+        });
+    }
+
+    public void cronRefreshPendingStatusByOperator(int transactionLimit, int startMinutes, int endMinutes, TransactionStatus status, Operator operator, TransactionOperation operation) {
+        log.debug("#### StatusService.cronGetStatus({}, {}, {}, {}) ##########", transactionLimit, startMinutes, endMinutes, status);
+        Pageable pageable = PageRequest.of(0, transactionLimit);
+
+        log.debug("startMinutes {}", LocalDateTime.now().minusMinutes(startMinutes).withNano(0));
+        log.debug("endMinutes {}", LocalDateTime.now().minusMinutes(endMinutes).withNano(0));
+
 
         List<Transaction> transactions = transactionRepository.findTransactionsWithinDateRangeByOperator(
-                Collections.singletonList(status),
+                Arrays.asList(TransactionStatus.PENDING, TransactionStatus.AMBIGUOUS),
                 Collections.singletonList(operator),
                 Collections.singletonList(operation),
                 LocalDateTime.now().minusMinutes(startMinutes).withNano(0),
                 LocalDateTime.now().minusMinutes(endMinutes).withNano(0),
-                pageable
-        );
+                pageable);
 
         transactions.forEach(transaction -> {
             InternalTransactionStatusDto st = getTransactionStatus(transaction);
