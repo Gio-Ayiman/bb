@@ -36,10 +36,7 @@ import pro.bakoai.apipvittransaction.repositories.TransactionFinalRepository;
 import pro.bakoai.apipvittransaction.repositories.TransactionRepository;
 
 import java.time.LocalDateTime;
-import java.util.Arrays;
-import java.util.List;
-import java.util.Objects;
-import java.util.Optional;
+import java.util.*;
 
 @Service
 @Slf4j
@@ -79,7 +76,7 @@ public class StatusService {
     }
 
 
-    public void cronRefreshPendingStatus(int transactionLimit, int startMinutes, int endMinutes, TransactionStatus status) {
+    public void cronRefreshPendingStatus(int transactionLimit, int startMinutes, int endMinutes, TransactionStatus status, Operator operator, TransactionOperation operation) {
         log.debug("#### StatusService.cronGetStatus({}, {}, {}, {}) ##########", transactionLimit, startMinutes, endMinutes, status);
         Pageable pageable = PageRequest.of(0, transactionLimit);
 
@@ -87,10 +84,19 @@ public class StatusService {
         log.debug("endMinutes {}", LocalDateTime.now().minusMinutes(endMinutes).withNano(0));
 
 
-        List<Transaction> transactions = transactionRepository.findTransactionsWithinDateRange(Arrays.asList(TransactionStatus.PENDING, TransactionStatus.AMBIGUOUS),
+        /*List<Transaction> transactions = transactionRepository.findTransactionsWithinDateRange(Arrays.asList(TransactionStatus.PENDING, TransactionStatus.AMBIGUOUS),
                 LocalDateTime.now().minusMinutes(startMinutes).withNano(0),
                 LocalDateTime.now().minusMinutes(endMinutes).withNano(0),
-                pageable);
+                pageable);*/
+
+        List<Transaction> transactions = transactionRepository.findTransactionsWithinDateRangeByOperator(
+                Collections.singletonList(status),
+                Collections.singletonList(operator),
+                Collections.singletonList(operation),
+                LocalDateTime.now().minusMinutes(startMinutes).withNano(0),
+                LocalDateTime.now().minusMinutes(endMinutes).withNano(0),
+                pageable
+        );
 
         transactions.forEach(transaction -> {
             InternalTransactionStatusDto st = getTransactionStatus(transaction);
