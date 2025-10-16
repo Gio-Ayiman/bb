@@ -8,12 +8,16 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.http.*;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import pro.bakoai.apipvittransaction.core.exceptions.ErrorResponse;
 import pro.bakoai.apipvittransaction.entities.*;
 import pro.bakoai.apipvittransaction.entities.request.UpdateVisaStatusRequest;
 import pro.bakoai.apipvittransaction.entities.request.UpdateVisaStatusResponse;
+import pro.bakoai.apipvittransaction.enums.Operator;
 import pro.bakoai.apipvittransaction.enums.TransactionOperation;
 import pro.bakoai.apipvittransaction.enums.TransactionStatus;
 import pro.bakoai.apipvittransaction.services.*;
@@ -138,9 +142,22 @@ public class TransactionResource {
     @GetMapping("/cron-refresh-status")
     public void cronRefreshPendingStatus(@RequestParam(name = "transactionLimit", defaultValue = "30") int transLimit, @RequestParam(name = "startMinutes", defaultValue = "65") int startMinutes,
                                          @RequestParam(name = "endMinutes", defaultValue = "1") int endMinutes,
-                                         @RequestParam(name = "status", defaultValue = "PENDING") TransactionStatus status){
+                                         @RequestParam(name = "status", defaultValue = "PENDING") TransactionStatus status
+    ){
         statusService.cronRefreshPendingStatus(transLimit, startMinutes, endMinutes, status);
     }
+
+    @GetMapping("/cron-refresh-status-by-operator")
+    public void cronRefreshPendingStatusByOperator(@RequestParam(name = "transactionLimit", defaultValue = "30") int transLimit, @RequestParam(name = "startMinutes", defaultValue = "65") int startMinutes,
+                                         @RequestParam(name = "endMinutes", defaultValue = "1") int endMinutes,
+                                         @RequestParam(name = "operation") TransactionOperation operation,
+                                         @RequestParam(name = "operator") Operator operator,
+                                         @RequestParam(name = "status", defaultValue = "PENDING") TransactionStatus status
+    ){
+        statusService.cronRefreshPendingStatusByOperator(transLimit, startMinutes, endMinutes, status, operator, operation);
+    }
+
+
 
     @GetMapping("/cron-check-success-status")
     public void cronCheckSuccessStatus() {
