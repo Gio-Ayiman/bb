@@ -35,7 +35,10 @@ import pro.bakoai.apipvittransaction.mappers.TransactionMapper;
 import pro.bakoai.apipvittransaction.repositories.TransactionFinalRepository;
 import pro.bakoai.apipvittransaction.repositories.TransactionRepository;
 
+import java.time.Instant;
 import java.time.LocalDateTime;
+import java.time.ZoneId;
+import java.time.temporal.ChronoUnit;
 import java.util.*;
 
 @Service
@@ -96,6 +99,69 @@ public class StatusService {
         });
     }
 
+    public void cronRefreshPendingStatusByOperatorInSeconds(
+            int transactionLimit,
+            int startSeconds,
+            int endSeconds,
+            TransactionStatus status,
+            Operator operator,
+            TransactionOperation operation
+    ) {
+        log.debug("#### StatusService.cronGetStatus(seconds) ({}, {}, {}, {}, {}, {}) ##########",
+                transactionLimit, startSeconds, endSeconds, status, operator, operation);
+
+        if (transactionLimit <= 0) {
+            log.warn("transactionLimit must be > 0 (was {})", transactionLimit);
+            return;
+        }
+        if (startSeconds < 0 || endSeconds < 0) {
+            log.warn("startSeconds/endSeconds must be >= 0 (was {}/{}).", startSeconds, endSeconds);
+            return;
+        }
+        if (startSeconds <= endSeconds) {
+            log.warn("startSeconds must be strictly greater than endSeconds (was {}/{}).", startSeconds, endSeconds);
+            return;
+        }
+
+        Pageable pageable = PageRequest.of(0, transactionLimit);
+
+        LocalDateTime now = LocalDateTime.ofInstant(
+                Instant.now().truncatedTo(ChronoUnit.SECONDS),
+                ZoneId.systemDefault()
+        );
+
+        LocalDateTime startBoundary = now.minusSeconds(startSeconds);
+        LocalDateTime endBoundary   = now.minusSeconds(endSeconds);
+
+        log.debug("Window: [{} , {}]", startBoundary, endBoundary);
+
+        List<Transaction> transactions;
+        if (operator == null) {
+            transactions = transactionRepository.findTransactionsWithinDateRangeByOperation(
+                    Arrays.asList(TransactionStatus.PENDING, TransactionStatus.AMBIGUOUS),
+                    Collections.singletonList(operation),
+                    startBoundary,
+                    endBoundary,
+                    pageable
+            );
+        } else {
+            transactions = transactionRepository.findTransactionsWithinDateRangeByOperator(
+                    Arrays.asList(TransactionStatus.PENDING, TransactionStatus.AMBIGUOUS),
+                    Collections.singletonList(operator),
+                    Collections.singletonList(operation),
+                    startBoundary,
+                    endBoundary,
+                    pageable
+            );
+        }
+
+        transactions.forEach(tx -> {
+            InternalTransactionStatusDto st = getTransactionStatus(tx);
+            log.info("Status {}", st);
+            proceedStatusV2(tx, st);
+        });
+    }
+
     public void cronRefreshPendingStatusByOperator(int transactionLimit, int startMinutes, int endMinutes, TransactionStatus status, Operator operator, TransactionOperation operation) {
         log.debug("#### StatusService.cronGetStatus({}, {}, {}, {}) ##########", transactionLimit, startMinutes, endMinutes, status);
         Pageable pageable = PageRequest.of(0, transactionLimit);
@@ -103,14 +169,24 @@ public class StatusService {
         log.debug("startMinutes {}", LocalDateTime.now().minusMinutes(startMinutes).withNano(0));
         log.debug("endMinutes {}", LocalDateTime.now().minusMinutes(endMinutes).withNano(0));
 
+        List<Transaction> transactions;
 
-        List<Transaction> transactions = transactionRepository.findTransactionsWithinDateRangeByOperator(
-                Arrays.asList(TransactionStatus.PENDING, TransactionStatus.AMBIGUOUS),
-                Collections.singletonList(operator),
-                Collections.singletonList(operation),
-                LocalDateTime.now().minusMinutes(startMinutes).withNano(0),
-                LocalDateTime.now().minusMinutes(endMinutes).withNano(0),
-                pageable);
+        if (operator == null) {
+            transactions = transactionRepository.findTransactionsWithinDateRangeByOperation(
+                    Arrays.asList(TransactionStatus.PENDING, TransactionStatus.AMBIGUOUS),
+                    Collections.singletonList(operation),
+                    LocalDateTime.now().minusMinutes(startMinutes).withNano(0),
+                    LocalDateTime.now().minusMinutes(endMinutes).withNano(0),
+                    pageable);
+        } else {
+            transactions = transactionRepository.findTransactionsWithinDateRangeByOperator(
+                    Arrays.asList(TransactionStatus.PENDING, TransactionStatus.AMBIGUOUS),
+                    Collections.singletonList(operator),
+                    Collections.singletonList(operation),
+                    LocalDateTime.now().minusMinutes(startMinutes).withNano(0),
+                    LocalDateTime.now().minusMinutes(endMinutes).withNano(0),
+                    pageable);
+        }
 
         transactions.forEach(transaction -> {
             InternalTransactionStatusDto st = getTransactionStatus(transaction);
@@ -160,7 +236,8 @@ public class StatusService {
     }
 
     public TransactionStatus getStatus(AbstractTransaction transaction) {
-        if (transaction.getApiSource() != null && transaction.getApiSource().equals(ApiSource.GIMAC)) return gimacCheckStatus(transaction).getStatus();
+        if (transaction.getApiSource() != null && transaction.getApiSource().equals(ApiSource.GIMAC))
+            return gimacCheckStatus(transaction).getStatus();
 
         switch (transaction.getOperator()) {
             case AIRTEL_MONEY -> {
@@ -202,7 +279,8 @@ public class StatusService {
     }
 
     public InternalTransactionStatusDto getTransactionStatus(AbstractTransaction transaction) {
-        if (transaction.getApiSource() != null && transaction.getApiSource().equals(ApiSource.GIMAC)) return gimacCheckStatus(transaction);
+        if (transaction.getApiSource() != null && transaction.getApiSource().equals(ApiSource.GIMAC))
+            return gimacCheckStatus(transaction);
 
         if (transaction.getAccountOperation().getCredentialsClientId() != null && transaction.getOperator().equals(Operator.AIRTEL_MONEY)) {
             return getStatusWithCredentials(transaction);

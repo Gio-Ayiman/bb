@@ -58,24 +58,24 @@ public class TransactionResource {
         Object response = qrCodeService.staticQr(accountOperationCode, terminalId, operation, callbackUrlCode, header, terminalLabel);
 
         return ResponseEntity.status(HttpStatus.OK)
-                .contentType(header.equals(MediaType.IMAGE_PNG_VALUE) ? MediaType.IMAGE_PNG : MediaType.APPLICATION_JSON )
+                .contentType(header.equals(MediaType.IMAGE_PNG_VALUE) ? MediaType.IMAGE_PNG : MediaType.APPLICATION_JSON)
                 .body(response);
     }
 
     @GetMapping(value = "/dynamic-qr", produces = {MediaType.IMAGE_PNG_VALUE, MediaType.APPLICATION_JSON_VALUE})
     public ResponseEntity<?> generateDynamicQr(
-        @RequestParam("accountOperationCode") String accountOperationCode,
-        @RequestParam Long amount,
-        @RequestParam(value = "terminalId", required = false) String terminalId,
-        @RequestParam("transactionType") TransactionOperation operation,
-        @RequestParam("callbackUrlCode") String callbackUrlCode,
-        @RequestParam(value = "reference", required = false) String reference,
-        @RequestHeader(value = HttpHeaders.ACCEPT, defaultValue = MediaType.APPLICATION_JSON_VALUE) String header
+            @RequestParam("accountOperationCode") String accountOperationCode,
+            @RequestParam Long amount,
+            @RequestParam(value = "terminalId", required = false) String terminalId,
+            @RequestParam("transactionType") TransactionOperation operation,
+            @RequestParam("callbackUrlCode") String callbackUrlCode,
+            @RequestParam(value = "reference", required = false) String reference,
+            @RequestHeader(value = HttpHeaders.ACCEPT, defaultValue = MediaType.APPLICATION_JSON_VALUE) String header
     ) {
         Object response = qrCodeService.dynamic(accountOperationCode, amount, header, callbackUrlCode, operation, reference, terminalId);
 
         return ResponseEntity.status(HttpStatus.OK)
-                .contentType(header.equals(MediaType.IMAGE_PNG_VALUE) ? MediaType.IMAGE_PNG : MediaType.APPLICATION_JSON )
+                .contentType(header.equals(MediaType.IMAGE_PNG_VALUE) ? MediaType.IMAGE_PNG : MediaType.APPLICATION_JSON)
                 .body(response);
     }
 
@@ -143,20 +143,21 @@ public class TransactionResource {
     public void cronRefreshPendingStatus(@RequestParam(name = "transactionLimit", defaultValue = "30") int transLimit, @RequestParam(name = "startMinutes", defaultValue = "65") int startMinutes,
                                          @RequestParam(name = "endMinutes", defaultValue = "1") int endMinutes,
                                          @RequestParam(name = "status", defaultValue = "PENDING") TransactionStatus status
-    ){
+    ) {
         statusService.cronRefreshPendingStatus(transLimit, startMinutes, endMinutes, status);
     }
 
     @GetMapping("/cron-refresh-status-by-operator")
-    public void cronRefreshPendingStatusByOperator(@RequestParam(name = "transactionLimit", defaultValue = "30") int transLimit, @RequestParam(name = "startMinutes", defaultValue = "65") int startMinutes,
-                                         @RequestParam(name = "endMinutes", defaultValue = "1") int endMinutes,
-                                         @RequestParam(name = "operation") TransactionOperation operation,
-                                         @RequestParam(name = "operator") Operator operator,
-                                         @RequestParam(name = "status", defaultValue = "PENDING") TransactionStatus status
-    ){
-        statusService.cronRefreshPendingStatusByOperator(transLimit, startMinutes, endMinutes, status, operator, operation);
+    public void cronRefreshPendingStatusByOperator(
+            @RequestParam(name = "transactionLimit", defaultValue = "30") int transLimit,
+            @RequestParam(name = "startSeconds", defaultValue = "3600") int startSeconds,
+            @RequestParam(name = "endSeconds", defaultValue = "45") int endSeconds,
+            @RequestParam(name = "operation") TransactionOperation operation,
+            @RequestParam(name = "operator") Operator operator,
+            @RequestParam(name = "status", defaultValue = "PENDING") TransactionStatus status
+    ) {
+        statusService.cronRefreshPendingStatusByOperatorInSeconds(transLimit, startSeconds, endSeconds, status, operator, operation);
     }
-
 
 
     @GetMapping("/cron-check-success-status")
