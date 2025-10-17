@@ -88,7 +88,11 @@ public class TransactionDispatcherService {
         boolean isNewAirtelFeesCalculation = newAirtelFeesCalculation.filter(configProperties -> Boolean.parseBoolean(configProperties.getValue())).isPresent();
         TransactionAmounts transactionAmounts;
 
-        if (isNewAirtelFeesCalculation && !request.getTransOperation().equals(TransactionOperation.GIVE_CHANGE) && request.getTransOperator().equals(Operator.AIRTEL_MONEY)) {
+        if (
+                isNewAirtelFeesCalculation &&
+                        !request.getTransOperation().equals(TransactionOperation.GIVE_CHANGE) &&
+                        !request.getTransOperation().equals(TransactionOperation.PHYSICAL_PAYMENT) &&
+                        request.getTransOperator().equals(Operator.AIRTEL_MONEY)) {
             transactionAmounts = Helper.calculateAirtelAmounts(transaction, fees, airtelFeeProperties);
         } else {
             transactionAmounts = Helper.getTransactionAmount(transaction, fees, opFees);
@@ -108,7 +112,10 @@ public class TransactionDispatcherService {
         transaction.setAmountSentToOperator(Math.abs(transactionAmounts.getAmountSentToOperator()));
 
         if (request.getTransOperator().equals(Operator.AIRTEL_MONEY)) {
-            if (!request.getTransOperation().equals(TransactionOperation.GIVE_CHANGE)) transaction.setOpFees(transactionAmounts.getAirtelOpFees());
+            if (
+                    !request.getTransOperation().equals(TransactionOperation.GIVE_CHANGE) &&
+                            !request.getTransOperation().equals(TransactionOperation.PHYSICAL_PAYMENT))
+                transaction.setOpFees(transactionAmounts.getAirtelOpFees());
             transaction.setCpvit(transactionAmounts.getCpvit());
         }
 
@@ -120,7 +127,6 @@ public class TransactionDispatcherService {
         Helper.checkActiveRepatriationAccount(accountOperation);
 
         Helper.checkMinAmount(transaction.getAmount(), commonTransactionService.getMinAmount(transaction.getOperator().name()));
-
 
 
         if (Helper.isRepatriationAccountIsMerchant(entityManager, accountOperation)) {
@@ -230,7 +236,7 @@ public class TransactionDispatcherService {
         throw new UnprocessableOperationException(ErrorEnum.TRANSACTION_NOT_FOUND);
     }
 
-//    @Transactional
+    //    @Transactional
     public AbstractTransaction updateTransactionStatus(AbstractTransaction transaction, InternalTransactionStatusDto status) {
         transaction.setVoucherReference(status.getVoucherCode());
         transaction.setStatus(status.getStatus());
