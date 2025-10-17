@@ -153,7 +153,7 @@ public class TransactionResource {
             @RequestParam(name = "startSeconds", defaultValue = "3600") int startSeconds,
             @RequestParam(name = "endSeconds", defaultValue = "45") int endSeconds,
             @RequestParam(name = "operation") TransactionOperation operation,
-            @RequestParam(name = "operator") Operator operator,
+            @RequestParam(name = "operator", required = false) Operator operator,
             @RequestParam(name = "status", defaultValue = "PENDING") TransactionStatus status
     ) {
         statusService.cronRefreshPendingStatusByOperatorInSeconds(transLimit, startSeconds, endSeconds, status, operator, operation);
