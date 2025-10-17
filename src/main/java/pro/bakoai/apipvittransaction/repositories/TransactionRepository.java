@@ -70,6 +70,17 @@ public interface TransactionRepository extends JpaRepository<Transaction, Long> 
                                                       @Param("timeLimit") LocalDateTime timeLimit,
                                                       Pageable pageable);
 
+    @Query("SELECT t FROM Transaction t " +
+            "WHERE t.status IN :statuses " +
+            "AND t.transactionDate BETWEEN :startTime AND :timeLimit " +
+            "AND t.operation IN :operations " +
+            "ORDER BY t.transactionDate ASC")
+    List<Transaction> findTransactionsWithinDateRangeByOperation(@Param("statuses") List<TransactionStatus> statuses,
+                                                                @Param("operations") List<TransactionOperation> operation,
+                                                                @Param("startTime") LocalDateTime startTime,
+                                                                @Param("timeLimit") LocalDateTime timeLimit,
+                                                                Pageable pageable);
+
     List<Transaction> findAllByStatus(TransactionStatus transactionStatus);
 
     @Query("SELECT t FROM Transaction t " +
