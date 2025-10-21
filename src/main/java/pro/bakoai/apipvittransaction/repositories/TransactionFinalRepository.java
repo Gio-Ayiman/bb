@@ -47,11 +47,11 @@ public interface TransactionFinalRepository extends JpaRepository<TransactionFin
 
     @Modifying(clearAutomatically = true, flushAutomatically = true)
     @Query(value = """
-        UPDATE transaction_final tf
+        UPDATE transaction tf
         SET archived_history = TRUE
         WHERE tf.id IN (
             SELECT id
-            FROM transaction_final
+            FROM transaction
             WHERE transaction_date < :threshold
               AND COALESCE(archived_history, FALSE) = FALSE
             ORDER BY transaction_date ASC
