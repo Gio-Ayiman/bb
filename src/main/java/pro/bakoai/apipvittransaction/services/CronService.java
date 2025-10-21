@@ -299,18 +299,18 @@ public class CronService {
 
     @Async
     @Transactional
-    public void archiveOldTransactions(int limitMonth) {
-        log.info("archiveOldTransactions()");
-
-        transactionHistoryService.archiveOldTransactions(limitMonth);
+    public void archiveOldTransactions(int limitMonth, int limitTrans) {
+        log.info("archiveOldTransactions(limitMonth={}, limitTrans={})", limitMonth, limitTrans);
+        int affected = transactionHistoryService.archiveOldTransactions(limitMonth, limitTrans);
+        log.info("Archived {} transaction(s).", affected);
     }
 
     @Async
     @Transactional
-    public void archiveOldTransactionsToHistory(int limitDays) {
+    public void archiveOldTransactionsToHistory(int limitDays, int limitTrans) {
         LocalDateTime threshold = LocalDateTime.now().minusDays(limitDays);
-        int updated = transactionFinalRepository.archiveTransactionsOlderThan(threshold);
-        log.info("Archived {} transactions older than {}", updated, threshold);
+        int updated = transactionFinalRepository.archiveTransactionsOlderThan(threshold, limitTrans);
+        log.info("Archived {} transaction(s) older than {}", updated, threshold);
     }
 
     public void alertInactiveMerchants(int inactivityDays, int daysToPrevent) {

@@ -45,6 +45,22 @@ public interface TransactionFinalRepository extends JpaRepository<TransactionFin
     @Query("UPDATE TransactionFinal t SET t.archivedHistory = true WHERE t.transactionDate < :threshold AND t.archivedHistory = false")
     int archiveTransactionsOlderThan(@Param("threshold") LocalDateTime threshold);
 
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query(value = """
+        UPDATE transaction_final tf
+        SET archived_history = TRUE
+        WHERE tf.id IN (
+            SELECT id
+            FROM transaction_final
+            WHERE transaction_date < :threshold
+              AND COALESCE(archived_history, FALSE) = FALSE
+            ORDER BY transaction_date ASC
+            LIMIT :limitTrans
+        )
+        """, nativeQuery = true)
+    int archiveTransactionsOlderThan(@Param("threshold") LocalDateTime threshold,
+                                     @Param("limitTrans") int limitTrans);
+
     Optional<TransactionFinal> findByPurchaseReference(String transactionId);
 
     List<TransactionFinal> findAllByTransactionDateBetweenAndApiSourceAndStatus(LocalDateTime start, LocalDateTime end, ApiSource apiSource, TransactionStatus status);
