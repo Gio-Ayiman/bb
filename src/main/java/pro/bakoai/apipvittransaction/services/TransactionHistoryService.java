@@ -14,9 +14,8 @@ public class TransactionHistoryService {
     private final TransactionHistoryRepository transactionHistoryRepository;
 
 
-    public void archiveOldTransactions(int limitMonth) {
+    public int archiveOldTransactions(int limitMonth, int limitTrans) {
         LocalDateTime limitDate = LocalDateTime.now().minusMonths(limitMonth);
-
-        transactionHistoryRepository.archiveOldTransactionHistories(limitDate);
+        return transactionHistoryRepository.archiveOldTransactionHistories(limitDate, limitTrans);
     }
  }

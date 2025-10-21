@@ -70,14 +70,14 @@ public class CronResource {
     }
 
     @GetMapping("archive-transactions")
-    public String archiveTransactions(@RequestParam int limitMonth) {
-        cronService.archiveOldTransactions(limitMonth);
+    public String archiveTransactions(@RequestParam int limitMonth, @RequestParam int limitTrans) {
+        cronService.archiveOldTransactions(limitMonth, limitTrans);
         return "Archive transactions processing ... ";
     }
 
     @GetMapping("archive-to-history")
-    public String archiveToHistory(@RequestParam int limitDays) {
-        cronService.archiveOldTransactionsToHistory(limitDays);
+    public String archiveToHistory(@RequestParam int limitDays, @RequestParam int limitTrans) {
+        cronService.archiveOldTransactionsToHistory(limitDays, limitTrans);
         return "Archive transactions processing ... ";
     }
 
