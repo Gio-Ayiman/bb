@@ -28,4 +28,20 @@ public interface TransactionHistoryRepository extends JpaRepository<TransactionH
     WHERE th.transactionDate < :limitDate
 """)
     void archiveOldTransactionHistories(@Param("limitDate") LocalDateTime limitDate);
+
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query(value = """
+        UPDATE transaction_history th
+        SET archived = true
+        WHERE th.id IN (
+            SELECT id
+            FROM transaction_history
+            WHERE transaction_date < :limitDate
+              AND COALESCE(archived, false) = false
+            ORDER BY transaction_date ASC
+            LIMIT :limitTrans
+        )
+        """, nativeQuery = true)
+    int archiveOldTransactionHistories(@Param("limitDate") LocalDateTime limitDate,
+                                       @Param("limitTrans") int limitTrans);
 }
