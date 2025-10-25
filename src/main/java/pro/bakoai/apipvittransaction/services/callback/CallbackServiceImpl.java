@@ -11,6 +11,7 @@ import pro.bakoai.apipvittransaction.entities.CallbackResponse;
 import pro.bakoai.apipvittransaction.event.CallbackResponseEvent;
 import pro.bakoai.apipvittransaction.http.services.ApiMerchantService;
 import pro.bakoai.apipvittransaction.mappers.CallbackMapper;
+import pro.bakoai.apipvittransaction.repositories.TransactionRepository;
 
 @Slf4j
 @Service
@@ -19,6 +20,7 @@ public class CallbackServiceImpl implements CallbackService {
     private final CallbackMapper callbackMapper;
     private final ApiMerchantService apiMerchantService;
     private final ApplicationEventPublisher publisher;
+    private final TransactionRepository transactionRepository;
 
     @Override
     public void sendCallback(AbstractTransaction transaction) {
@@ -28,7 +30,11 @@ public class CallbackServiceImpl implements CallbackService {
         CallbackRequest request = callbackMapper.toCallBackRequest(transaction, callbackMediaType);
 
         CallbackResponse response = apiMerchantService.sendCallback(request);
-        publisher.publishEvent(new CallbackResponseEvent(this, response));
+        transactionRepository.findByOperatorTransactionId(transaction.getOperatorTransactionId())
+                .ifPresent(tx -> {
+                    tx.setMerchantResponseCode(response.getResponseCode());
+                    transactionRepository.save(tx);
+                });
     }
 
     @Override
