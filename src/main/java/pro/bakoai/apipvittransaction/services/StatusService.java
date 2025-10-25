@@ -51,6 +51,7 @@ public class StatusService {
     private final StatusMapper statusMapper;
     private final GimacService gimacService;
     private final PVitEncrypterService encrypterService;
+    private final StatusTxService statusTxService;
 
     public void refreshStatus(String operatorTransactionId) {
         log.info("### StatusService.refreshStatus({})", operatorTransactionId);
@@ -61,7 +62,7 @@ public class StatusService {
         if (transaction.isPresent()) {
             if (transaction.get().getStatus().equals(TransactionStatus.FAILED) || transaction.get().getStatus().equals(TransactionStatus.AMBIGUOUS) || transaction.get().getStatus().equals(TransactionStatus.PENDING)) {
                 InternalTransactionStatusDto internalTransactionStatusDto = getTransactionStatus(transaction.get());
-                proceedStatusV2(transaction.get(), internalTransactionStatusDto);
+                statusTxService.proceedStatusAndPublish(transaction.get(), internalTransactionStatusDto);
             }
             return;
         }
@@ -69,7 +70,7 @@ public class StatusService {
         Optional<TransactionFinal> transactionFinal = transactionFinalRepository.findByOperatorTransactionId(operatorTransactionId);
         transactionFinal.ifPresent(value -> {
             if (value.getStatus().equals(TransactionStatus.FAILED) || value.getStatus().equals(TransactionStatus.AMBIGUOUS) || value.getStatus().equals(TransactionStatus.PENDING))
-                proceedStatusV2(value, getTransactionStatus(value));
+                statusTxService.proceedStatusAndPublish(value, getTransactionStatus(value));
         });
     }
 
@@ -90,7 +91,7 @@ public class StatusService {
         transactions.forEach(transaction -> {
             InternalTransactionStatusDto st = getTransactionStatus(transaction);
             log.info("Status {}", st);
-            proceedStatusV2(transaction, st);
+            statusTxService.proceedStatusAndPublish(transaction, st);
         });
     }
 
@@ -153,7 +154,7 @@ public class StatusService {
         transactions.forEach(tx -> {
             InternalTransactionStatusDto st = getTransactionStatus(tx);
             log.info("Status {}", st);
-            proceedStatusV2(tx, st);
+            statusTxService.proceedStatusAndPublish(tx, st);
         });
     }
 
@@ -186,7 +187,7 @@ public class StatusService {
         transactions.forEach(transaction -> {
             InternalTransactionStatusDto st = getTransactionStatus(transaction);
             log.info("Status {}", st);
-            proceedStatusV2(transaction, st);
+            statusTxService.proceedStatusAndPublish(transaction, st);
         });
     }
 
@@ -368,9 +369,4 @@ public class StatusService {
         throw new UnprocessableOperationException(ErrorEnum.OPERATOR_FEATURE_NOT_IMPLEMENTED);
     }
 
-    @Transactional
-    public void proceedStatusV2(AbstractTransaction transaction, InternalTransactionStatusDto status) {
-        log.info("proceedStatusV2({}, {})", transaction.getOperatorTransactionId(), status.getStatus());
-        eventPublisher.publishEvent(new UpdateTransactionStatusEvent(this, status, transaction.getOperatorTransactionId()));
-    }
 }
