@@ -3,8 +3,10 @@ package pro.bakoai.apipvittransaction.event.listeners;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.ApplicationEventPublisher;
-import org.springframework.context.event.EventListener;
+import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.event.TransactionPhase;
+import org.springframework.transaction.event.TransactionalEventListener;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 import pro.bakoai.apipvittransaction.entities.AbstractTransaction;
@@ -22,7 +24,8 @@ public class UpdateTransactionStatusListener {
     private final TransactionDispatcherService transactionDispatcherService;
     private final ApplicationEventPublisher eventPublisher;
 
-    @EventListener
+    @Async
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     public void onUpdateTransactionStatusEvent(UpdateTransactionStatusEvent event) {
         log.info("Received update transaction status event: {}", event.getOperatorTransactionId());
 
