@@ -53,10 +53,12 @@ public class TransactionServiceV2 {
     private final GimacService gimacService;
     private final ConfigPropertiesRepository configPropertiesRepository;
     private final PVitEncrypterService encrypterService;
+    private final CallbackService callbackService;
+    private final MerchantCallbackService merchantCallbackService;
+
 
     @PersistenceContext
     private EntityManager entityManager;
-
 
 
     public Object processAirtelTransaction(Transaction transaction) {
@@ -269,21 +271,21 @@ public class TransactionServiceV2 {
     }
 
     public Object processGimacTransaction(Transaction transaction, String participantCode, String identifierType) {
-        String account  = configPropertiesRepository.findByKey(GimacKey.ACCOUNT.name())
-                .orElseThrow( () -> {
+        String account = configPropertiesRepository.findByKey(GimacKey.ACCOUNT.name())
+                .orElseThrow(() -> {
                     log.error("Gimac key {} not found", GimacKey.ACCOUNT.name());
                     return new UnprocessableOperationException(ErrorEnum.INTERNAL_SERVER_ERROR);
                 }).getValue();
 
         String sourceMode = configPropertiesRepository.findByKey(GimacKey.SOURCE_MODE.name())
-                .orElseThrow( () -> {
+                .orElseThrow(() -> {
                     log.error("Gimac key {} not found", GimacKey.SOURCE_MODE.name());
                     return new UnprocessableOperationException(ErrorEnum.INTERNAL_SERVER_ERROR);
                 }).getValue();
 
         String source = sourceMode.equals(GimacKey.WALLET.name()) ?
                 configPropertiesRepository.findByKey(GimacKey.WALLET.name())
-                        .orElseThrow( () -> {
+                        .orElseThrow(() -> {
                             log.error("Gimac key {} not found", GimacKey.WALLET.name());
                             return new UnprocessableOperationException(ErrorEnum.INTERNAL_SERVER_ERROR);
                         }).getValue() :
@@ -331,10 +333,14 @@ public class TransactionServiceV2 {
         String uri = "/payment";
 
         if (transaction.getOperation().equals(TransactionOperation.GIVE_CHANGE)) {
-            if (sourceMode.equals(GimacKey.WALLET.name()) && identifierType.equals("WALLET")) uri = "/transfer/wallet-to-wallet";
-            if (sourceMode.equals(GimacKey.WALLET.name()) && identifierType.equals("ACCOUNT")) uri = "/transfer/wallet-to-account";
-            if (sourceMode.equals(GimacKey.ACCOUNT.name()) && identifierType.equals("ACCOUNT")) uri = "/transfer/account-to-account";
-            if (sourceMode.equals(GimacKey.ACCOUNT.name()) && identifierType.equals("WALLET")) uri = "/transfer/account-to-wallet";
+            if (sourceMode.equals(GimacKey.WALLET.name()) && identifierType.equals("WALLET"))
+                uri = "/transfer/wallet-to-wallet";
+            if (sourceMode.equals(GimacKey.WALLET.name()) && identifierType.equals("ACCOUNT"))
+                uri = "/transfer/wallet-to-account";
+            if (sourceMode.equals(GimacKey.ACCOUNT.name()) && identifierType.equals("ACCOUNT"))
+                uri = "/transfer/account-to-account";
+            if (sourceMode.equals(GimacKey.ACCOUNT.name()) && identifierType.equals("WALLET"))
+                uri = "/transfer/account-to-wallet";
         }
         return uri;
     }
@@ -393,5 +399,31 @@ public class TransactionServiceV2 {
                 .state("ACCEPTED")
                 .acquirerTransactionRef(transaction.get().getPurchaseReference())
                 .build();
+    }
+
+
+    public void sendCallback(String transactionId) {
+        try {
+            transactionRepository.findByOperatorTransactionId(transactionId)
+                    .ifPresent(tx -> {
+                        CallbackResponse resp = callbackService.send(tx);
+                        tx.setMerchantResponseCode(resp.getResponseCode());
+                        transactionRepository.save(tx);
+                    });
+        } catch (Exception e) {
+            log.error("Callback failed for {}: {}", transactionId, e, e);
+        }
+    }
+
+    public void processMerchantCallback(String transactionId) {
+        Transaction txSnapshot = transactionRepository
+                .findByOperatorTransactionId(transactionId)
+                .orElse(null);
+
+        if (txSnapshot == null) return;
+
+        CallbackResponse resp = callbackService.send(txSnapshot);
+
+        merchantCallbackService.saveMerchantResponseCode(transactionId, resp.getResponseCode());
     }
 }

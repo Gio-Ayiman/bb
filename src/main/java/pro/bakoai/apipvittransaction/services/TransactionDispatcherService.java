@@ -2,11 +2,12 @@ package pro.bakoai.apipvittransaction.services;
 
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
-import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
 import pro.bakoai.apipvittransaction.config.AirtelFeeProperties;
 import pro.bakoai.apipvittransaction.config.NotificationProperties;
 import pro.bakoai.apipvittransaction.core.exceptions.UnprocessableOperationException;
@@ -340,5 +341,9 @@ public class TransactionDispatcherService {
         }
 
         throw new UnprocessableOperationException(ErrorEnum.TRANSACTION_NOT_FOUND);
+    }
+
+    public void processMerchantCallback(String transactionId) {
+        transactionService.processMerchantCallback(transactionId);
     }
 }

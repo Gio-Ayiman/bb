@@ -6,24 +6,19 @@ import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import pro.bakoai.apipvittransaction.core.exceptions.UnprocessableOperationException;
 import pro.bakoai.apipvittransaction.core.exceptions.enums.ErrorEnum;
 import pro.bakoai.apipvittransaction.core.utils.Helper;
 import pro.bakoai.apipvittransaction.core.utils.PVitEncrypterService;
-import pro.bakoai.apipvittransaction.entities.AbstractTransaction;
-import pro.bakoai.apipvittransaction.entities.ApiSource;
-import pro.bakoai.apipvittransaction.entities.AccountOperation;
-import pro.bakoai.apipvittransaction.entities.Transaction;
-import pro.bakoai.apipvittransaction.entities.TransactionFinal;
+import pro.bakoai.apipvittransaction.entities.*;
 import pro.bakoai.apipvittransaction.entities.dtos.InternalTransactionStatusDto;
 import pro.bakoai.apipvittransaction.entities.request.AirtelStatusWithCredentialsRequest;
-import pro.bakoai.apipvittransaction.enums.Operator;
 import pro.bakoai.apipvittransaction.entities.request.v2.GimacStatusRequest;
 import pro.bakoai.apipvittransaction.entities.request.v2.GimacStatusResponse;
+import pro.bakoai.apipvittransaction.enums.Operator;
 import pro.bakoai.apipvittransaction.enums.TransactionOperation;
 import pro.bakoai.apipvittransaction.enums.TransactionStatus;
-import pro.bakoai.apipvittransaction.event.MerchantCallbackEvent;
-import pro.bakoai.apipvittransaction.event.TransactionStatusUpdatedEvent;
 import pro.bakoai.apipvittransaction.event.UpdateTransactionStatusEvent;
 import pro.bakoai.apipvittransaction.http.entities.AirtelStatusResponse;
 import pro.bakoai.apipvittransaction.http.services.AirtelService;
@@ -373,6 +368,7 @@ public class StatusService {
         throw new UnprocessableOperationException(ErrorEnum.OPERATOR_FEATURE_NOT_IMPLEMENTED);
     }
 
+    @Transactional
     public void proceedStatusV2(AbstractTransaction transaction, InternalTransactionStatusDto status) {
         log.info("proceedStatusV2({}, {})", transaction.getOperatorTransactionId(), status.getStatus());
         eventPublisher.publishEvent(new UpdateTransactionStatusEvent(this, status, transaction.getOperatorTransactionId()));
